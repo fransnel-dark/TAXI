@@ -53,6 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
+      fail-fast: false
       matrix: { appli: [passager, chauffeur] }
     steps:
       - uses: actions/checkout@v5

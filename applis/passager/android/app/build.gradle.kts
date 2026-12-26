@@ -11,7 +11,8 @@ val cle = Properties().apply { rootProject.file("cle.properties").takeIf { it.ex
 
 android {
     namespace = "cg.nazoya.passager"
-    compileSdk = flutter.compileSdkVersion
+    // Les bibliothèques AndroidX récentes l’exigent. Cela ne change pas les téléphones acceptés (minSdk).
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
