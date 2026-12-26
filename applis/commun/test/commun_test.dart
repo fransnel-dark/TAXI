@@ -42,6 +42,24 @@ void main() {
     await s.close(force: true);
   });
 
+  test('au réveil, une connexion restée en suspens est refaite tout de suite', () async {
+    var demandes = 0;
+    final s = await HttpServer.bind('127.0.0.1', 0);
+    s.listen((r) async {
+      if (++demandes == 1) return; // le réseau ne répond pas
+      (await WebSocketTransformer.upgrade(r)).listen((m) {}).onData((_) {});
+    });
+    final d = Direct(Api(base: 'http://127.0.0.1:${s.port}')..jeton = 'j');
+    d.ouvrir();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(demandes, 1);
+    d.reveiller();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(demandes, 2);
+    d.fermer();
+    await s.close(force: true);
+  });
+
   Future<Session> ouvrir(WidgetTester t, FauxServeur f) async {
     SharedPreferences.setMockInitialValues({});
     final s = f.session('passager');

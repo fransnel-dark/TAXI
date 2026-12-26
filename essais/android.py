@@ -52,6 +52,11 @@ def connecter(tel):
     toucher('.*', classe='EditText'); sh(f'input text {code}'); toucher('^Entrer$')
 
 def position(): return next((x['position_le'] for x in api(CHEF, '/console/carte')['chauffeurs'] if x['plaque'] == '101 DEMO 5'), 'AUCUNE, hors ligne')
+def service(): return 'isForeground=true' in sh(f'dumpsys activity services {APPLI}')
+def coulisses():
+    uid = re.search(r'userId=(\d+)', sh(f'dumpsys package {APPLI}')); etat = [l.strip() for l in sh('dumpsys netpolicy').split('\n') if uid and f'UID={uid[1]}' in l or uid and l.strip().startswith(f'{uid[1]}:')][:2]
+    dire(f"   veille : {sh('dumpsys deviceidle get deep').strip()}, service actif : {'oui' if service() else 'NON'}, réseau : {etat}")
+    print('      ' + '\n      '.join(l for l in sh('logcat -d -v time flutter:V *:S').strip().split('\n')[-6:]))
 def dormir(profond):
     sh('input keyevent 223'); time.sleep(2)
     if profond: sh('dumpsys battery unplug'); dire('veille profonde : ' + sh('dumpsys deviceidle force-idle deep').strip())
@@ -91,16 +96,17 @@ adb('emu', 'geo', 'fix', '11.8652', '-4.7880')
 for p in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'): sh(f'pm grant {APPLI} android.permission.{p}')
 sh(f'am start -n {APPLI}/.MainActivity'); connecter('050000011')
 toucher('^Passer en ligne$'); voir('Vous êtes en ligne'); photo('en-ligne'); dire('chauffeur en ligne')
-s = sh(f'dumpsys activity services {APPLI}'); ok = 'isForeground=true' in s; dire('service visible actif : ' + ('oui' if ok else 'NON')); bilan.append(('service en ligne', ok, 0))
+ok = service(); dire('service visible actif : ' + ('oui' if ok else 'NON')); bilan.append(('service en ligne', ok, 0))
 
 sh('input keyevent 3'); time.sleep(3); m = commander_et_ecouter('1. appli derrière, écran allumé'); photo('notification'); annuler(m)
 dormir(False); time.sleep(20); m = commander_et_ecouter('2. écran éteint'); annuler(m)
-dormir(True); time.sleep(75); dire(f"après 75 s de veille profonde, il est {time.strftime('%H:%M:%S', time.gmtime())} UTC, dernière position reçue : {position()}")
+dormir(True); time.sleep(75); dire(f"après 75 s de veille profonde, il est {time.strftime('%H:%M:%S', time.gmtime())} UTC, dernière position reçue : {position()}"); coulisses()
 m = commander_et_ecouter('3. écran éteint et veille profonde')
-reveiller(); sh(f'am start -n {APPLI}/.MainActivity'); voir('Course pour vous', 20); photo('offre'); toucher('^Accepter$'); voir('Allez chercher'); photo('acceptee'); dire('course acceptée au réveil')
-e = api(CLIENT, f"/missions/{m['id']}")['etat']; bilan.append(('course acceptée', e == 'acceptee', 0)); annuler(m)
+# Réveil : l'offre est à l'écran, et une course ratée pendant la veille doit arriver tout de suite.
+reveiller(); sh(f'am start -n {APPLI}/.MainActivity'); voir('Course pour vous', 30); photo('offre'); toucher('^Accepter$'); voir('Allez chercher'); photo('acceptee'); dire('course acceptée au réveil')
+e = api(CLIENT, f"/missions/{m['id']}")['etat']; bilan.append(('course acceptée au réveil', e == 'acceptee', 0)); annuler(m)
 sh(f'am force-stop {APPLI}'); sh(f'am start -n {APPLI}/.MainActivity'); voir('Vous êtes en ligne', 60); time.sleep(6)
-dormir(True); time.sleep(10); m = commander_et_ecouter('4. appli relancée, puis écran éteint'); annuler(m); reveiller()
+dormir(True); time.sleep(45); coulisses(); m = commander_et_ecouter('4. appli relancée, puis écran éteint'); annuler(m); reveiller()
 
 if len(sys.argv) > 2:
     P = 'cg.nazoya.passager'; sh(f'am force-stop {APPLI}'); sh(f'pm grant {P} android.permission.ACCESS_FINE_LOCATION'); sh(f'am start -n {P}/.MainActivity')

@@ -47,7 +47,9 @@ class Courses extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && session.connectee) unawaited(charger());
+    if (state != AppLifecycleState.resumed || !session.connectee) return;
+    session.direct.reveiller();
+    unawaited(charger());
   }
 
   /// Relit la course. Celle qui vient de finir reste affichée, pour montrer le reçu ou le motif, jusqu'à [fermer].

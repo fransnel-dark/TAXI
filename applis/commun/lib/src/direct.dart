@@ -28,7 +28,9 @@ class Direct {
     _reprise?.cancel();
     if (_canal != null || api.jeton == null) return;
     final c = _canal = WebSocketChannel.connect(Uri.parse('${api.base.replaceFirst('http', 'ws')}/temps-reel'));
-    c.ready.then((_) => c.sink.add(jsonEncode({'type': 'bonjour', 'jeton': api.jeton})), onError: (_) => _perdu(c));
+    // Téléphone en veille ou réseau saturé : sans limite, une tentative peut rester en suspens plusieurs minutes.
+    _attente = Timer(const Duration(seconds: 20), () => _abandonner(c));
+    c.ready.then((_) { if (_canal == c) c.sink.add(jsonEncode({'type': 'bonjour', 'jeton': api.jeton})); }, onError: (_) => _perdu(c));
     c.stream.listen((m) {
       if (_canal != c) return;
       _attente?.cancel();
@@ -51,7 +53,21 @@ class Direct {
     final c = _canal;
     if (c == null || !connecte.value || _attente != null) return;
     c.sink.add('{"type":"ping"}');
-    _attente = Timer(const Duration(seconds: 5), () { _perdu(c); c.sink.close().ignore(); });
+    _attente = Timer(const Duration(seconds: 5), () => _abandonner(c));
+  }
+
+  /// Quand l'appli revient à l'écran : vérifier la liaison, ou la refaire tout de suite au lieu d'attendre la prochaine tentative.
+  void reveiller() {
+    if (connecte.value) return verifier();
+    if (!_voulu) return;
+    if (_canal case final c?) _abandonner(c);
+    _essais = 0;
+    ouvrir();
+  }
+
+  void _abandonner(WebSocketChannel c) {
+    _perdu(c);
+    c.sink.close().ignore();
   }
 
   void _perdu(WebSocketChannel c) {

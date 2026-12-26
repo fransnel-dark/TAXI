@@ -79,6 +79,44 @@ void main() {
     expect(a.l, contains('prêt'));
   });
 
+  testWidgets('taxi garé, GPS muet : le suivi continue et la dernière position est redite, sauf si la localisation est éteinte', (t) async {
+    const gps = MethodChannel('flutter.baseflow.com/geolocator');
+    var demandes = 0, arrets = 0;
+    late MockStreamHandlerEventSink flux;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(gps, (m) async => switch (m.method) {
+      'isLocationServiceEnabled' => true,
+      'checkPermission' => 3,
+      'getCurrentPosition' when demandes++ == 0 => {'latitude': -4.788, 'longitude': 11.865, 'timestamp': DateTime.now().millisecondsSinceEpoch},
+      'getCurrentPosition' => throw PlatformException(code: 'ERROR_WHILE_ACQUIRING_POSITION'),
+      _ => null,
+    });
+    t.binding.defaultBinaryMessenger.setMockStreamHandler(const EventChannel('flutter.baseflow.com/geolocator_updates'), MockStreamHandler.inline(onListen: (_, e) { flux = e; }, onCancel: (_) { arrets++; }));
+    final a = AlerteEcrite(), f = serveur(etat(), {'POST /chauffeur/ligne': etat({'en_ligne': true}), 'POST /chauffeur/position': {'ok': true}});
+    await ouvrir(t, f, a);
+    f.reponses['GET /chauffeur/etat'] = etat({'en_ligne': true});
+    await toucher(t, find.text('Passer en ligne'));
+    expect(find.text('Vous êtes en ligne'), findsOneWidget);
+    Future<void> patienter() async {
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(seconds: 6));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+    }
+    int positions() => f.appels.where((x) => x == 'POST /chauffeur/position').length;
+
+    flux.error(code: 'ERROR_WHILE_ACQUIRING_POSITION');
+    await patienter();
+    expect(arrets, 0, reason: 'le service qui garde l’appli en vie ne doit pas s’arrêter');
+    expect(positions(), 1);
+    expect((f.corps['POST /chauffeur/position'] as Json)['lat'], -4.788);
+
+    flux.error(code: 'LOCATION_SERVICES_DISABLED');
+    await patienter();
+    expect(a.l, contains('avis : Rallumez-la pour recevoir des courses.'));
+    expect(positions(), 1);
+    await t.pump(const Duration(seconds: 20));
+  });
+
   testWidgets('une offre dépassée se tait et le bouton s’éteint', (t) async {
     final a = AlerteEcrite(), f = serveur(etat({'offre': offre(0)}), {});
     await ouvrir(t, f, a);

@@ -24,6 +24,8 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
   late final StreamSubscription<Json> _ecoute;
   late final Timer _tic;
   StreamSubscription<Position>? _gps;
+  Position? _point;
+  bool _gpsEteint = false;
   DateTime _dernierPoint = DateTime(2000), _dernierEnvoi = DateTime(2000);
 
   Json? etat;
@@ -104,7 +106,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> passerEnLigne() async {
     await alerte.preparer();
-    final p = await maPosition();
+    final p = _point = await maPosition();
     await agir('ligne', {'en_ligne': true, 'position': _corps(p)});
   }
   Future<void> passerHorsLigne() => agir('ligne', {'en_ligne': false});
@@ -122,37 +124,59 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
     final LocationSettings r = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? AndroidSettings(accuracy: LocationAccuracy.high, intervalDuration: const Duration(seconds: 5), foregroundNotificationConfig: const ForegroundNotificationConfig(notificationTitle: '$nomMarque Chauffeur', notificationText: texte, notificationChannelName: 'En ligne', enableWakeLock: true, setOngoing: true, color: Teintes.mangue))
       : const LocationSettings(accuracy: LocationAccuracy.high);
-    _gps = Geolocator.getPositionStream(locationSettings: r).listen(_transmettre, onError: (_) => _arreterGps());
+    _gps = Geolocator.getPositionStream(locationSettings: r).listen(_recevoir, onError: _surErreurGps, onDone: () => _gps = null);
   }
   void _arreterGps() {
     _gps?.cancel().ignore();
     _gps = null;
   }
 
-  void _transmettre(Position p) {
+  /// Une erreur du GPS ne doit pas arrêter le suivi : le service qui garde l'appli en vie s'arrêterait avec lui,
+  /// et Android refuse d'en démarrer un autre tant que l'écran est éteint.
+  void _surErreurGps(Object e) {
+    if (e is! LocationServiceDisabledException || _gpsEteint) return;
+    _gpsEteint = true;
+    alerte.prevenir('Localisation éteinte', 'Rallumez-la pour recevoir des courses.');
+  }
+
+  void _recevoir(Position p) {
+    _point = p;
     _dernierPoint = DateTime.now();
-    if (_dernierPoint.difference(_dernierEnvoi).inSeconds < 4) return;
-    _dernierEnvoi = _dernierPoint;
+    _gpsEteint = false;
+    _transmettre(p);
+  }
+
+  void _transmettre(Position p) {
+    final t = DateTime.now();
+    if (t.difference(_dernierEnvoi).inSeconds < 4) return;
+    _dernierEnvoi = t;
     if (!session.direct.envoyer({'type': 'position', ..._corps(p)})) api.poster('/chauffeur/position', _corps(p)).ignore();
   }
 
-  /// À l'arrêt, certains téléphones ne donnent plus de point : on en redemande un pour rester visible.
+  /// Android éteint le GPS d'un téléphone immobile en veille, et le rallume dès qu'il bouge : le taxi garé redit donc
+  /// sa dernière position pour continuer à recevoir des courses, puis en redemande une.
   Future<void> _battre() async {
     if (!session.connectee) return;
     if (!session.direct.connecte.value || etat == null) await charger();
     if (!enLigne) return;
     _suivreGps();
     if (DateTime.now().difference(_dernierPoint).inSeconds < 18) return;
+    if (_point != null && !_gpsEteint) _transmettre(_point!);
+    if (kDebugMode) debugPrint('présence : liaison ${session.direct.connecte.value}, GPS muet depuis ${DateTime.now().difference(_dernierPoint).inSeconds} s');
     try {
-      _transmettre(await maPosition());
-    } on Refus catch (_) {/* sans point récent, le serveur cesse de proposer des courses à ce chauffeur */}
+      _recevoir(await maPosition());
+    } catch (_) {/* sans nouvelles, le serveur cesse de proposer des courses à ce chauffeur */}
   }
 
   void lu() => nouvelle = null;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && session.connectee) unawaited(charger());
+    if (state != AppLifecycleState.resumed || !session.connectee) return;
+    session.direct.reveiller();
+    // Suivi muet : appli à l'écran, Android accepte de relancer le service.
+    if (_gps != null && DateTime.now().difference(_dernierPoint).inSeconds > 60) _arreterGps();
+    unawaited(charger().then((_) => _battre()));
   }
   @override
   void dispose() {
