@@ -10,8 +10,8 @@ import 'style.dart';
 /// Lance une application : thème, session, porte d'entrée. [accueil] est construit une fois Flutter prêt.
 void lancer({required Session session, required String titre, required String accroche, required Widget Function() accueil, bool demanderNom = true}) {
   WidgetsFlutterBinding.ensureInitialized();
-  // Dans un navigateur, les lecteurs d'écran ne voient que l'arbre d'accessibilité.
-  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  // Dans un navigateur, les lecteurs d'écran ne voient que l'arbre d'accessibilité. Les essais sur Android s'en servent aussi.
+  if (kIsWeb || kDebugMode) SemanticsBinding.instance.ensureSemantics();
   runApp(Application(session: session, titre: titre, accroche: accroche, accueil: accueil(), demanderNom: demanderNom));
   session.demarrer();
 }

@@ -116,6 +116,8 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
   /// Sur Android, un service visible dans la barre de notification garde l'appli en vie écran éteint.
   void _suivreGps() {
     if (_gps != null) return;
+    // L'appli a pu redémarrer alors que le chauffeur était en ligne : sans cela, elle ne sonnerait plus écran éteint.
+    alerte.preparer().ignore();
     const texte = 'Vous êtes en ligne et pouvez recevoir des courses.';
     final LocationSettings r = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? AndroidSettings(accuracy: LocationAccuracy.high, intervalDuration: const Duration(seconds: 5), foregroundNotificationConfig: const ForegroundNotificationConfig(notificationTitle: '$nomMarque Chauffeur', notificationText: texte, notificationChannelName: 'En ligne', enableWakeLock: true, setOngoing: true, color: Teintes.mangue))

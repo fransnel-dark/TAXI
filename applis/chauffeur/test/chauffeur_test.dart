@@ -4,6 +4,7 @@ import 'package:chauffeur/dossier.dart';
 import 'package:chauffeur/poste.dart';
 import 'package:commun/commun.dart';
 import 'package:commun/essai.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +69,14 @@ void main() {
     await toucher(t, find.text('Accepter'));
     expect(a.l.last, 'silence');
     expect(find.text('Allez chercher Marie'), findsOneWidget);
+  });
+
+  testWidgets('appli relancée alors que le chauffeur est en ligne : elle se prépare à sonner sans rien toucher', (t) async {
+    final a = AlerteEcrite();
+    t.binding.defaultBinaryMessenger.setMockStreamHandler(const EventChannel('flutter.baseflow.com/geolocator_updates'), MockStreamHandler.inline(onListen: (_, _) {}));
+    await ouvrir(t, serveur(etat({'en_ligne': true})), a);
+    expect(find.text('Vous êtes en ligne'), findsOneWidget);
+    expect(a.l, contains('prêt'));
   });
 
   testWidgets('une offre dépassée se tait et le bouton s’éteint', (t) async {
