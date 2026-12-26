@@ -6,3 +6,4 @@ donnees/
 essais/captures/
 infra/sauvegardes/
 infra/carte/
+infra/.env.local

@@ -21,7 +21,7 @@ services:
     build: { context: .., dockerfile: infra/Dockerfile }
     restart: unless-stopped
     depends_on: { base: { condition: service_healthy } }
-    env_file: .env
+    env_file: ${FICHIER_ENV:-.env}
     environment:
       DATABASE_URL: postgres://nazoya:${MOT_DE_PASSE_BASE}@base:5432/nazoya
       URL_PUBLIQUE: ${URL_PUBLIQUE:-https://${DOMAINE}}
