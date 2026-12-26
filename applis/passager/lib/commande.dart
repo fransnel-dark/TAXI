@@ -36,7 +36,10 @@ class _EcranCommandeState extends State<EcranCommande> {
 
   Future<Lieu> _ici() async {
     final p = await maPosition();
-    return Lieu('Ma position', p.latitude, p.longitude);
+    // Le chauffeur lit ce nom : « Ma position » ne lui dirait rien, le repère le plus proche si.
+    final l = await widget.courses.api.lire('/reperes?lat=${p.latitude}&lon=${p.longitude}') as List;
+    final r = l.cast<Json>().where((r) => r['distance_m'] != null).firstOrNull, d = r?['distance_m'] as num? ?? double.infinity;
+    return Lieu(d < 60 ? r!['nom'] as String : d < 1500 ? 'Près de ${r!['nom']}' : 'Position du client', p.latitude, p.longitude);
   }
 
   Future<void> _choisir({required bool depart}) async {

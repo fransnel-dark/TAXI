@@ -90,7 +90,7 @@ class _Piece extends StatelessWidget {
     final (icone, couleur, texte) = switch (statut) { 'acceptee' => (Icons.check_circle, Teintes.bon, 'Accepté'), 'recue' => (Icons.schedule, Teintes.doux, 'Envoyé, en vérification'), 'refusee' => (Icons.error, Teintes.laterite, 'À refaire : ${etat!['motif']}'), _ => (Icons.radio_button_unchecked, Teintes.doux, 'À envoyer') };
     return Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Teintes.trait))), child: Row(children: [
       Icon(icone, color: couleur), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nom, style: const TextStyle(fontWeight: FontWeight.w600)), Text(texte, style: textes(context).bodySmall!.copyWith(color: couleur))])), const SizedBox(width: 10),
-      if (statut != 'acceptee') SizedBox(width: 118, child: Semantics(label: nom, child: Bouton(statut == null ? 'Ajouter' : 'Refaire', genre: statut == 'recue' ? Genre.clair : Genre.mangue, faire: () => _prendre(context)))),
+      if (statut != 'acceptee') SizedBox(width: 118, child: MergeSemantics(child: Semantics(label: nom, child: Bouton(statut == null ? 'Ajouter' : 'Refaire', genre: statut == 'recue' ? Genre.clair : Genre.mangue, faire: () => _prendre(context))))),
     ]));
   }
 }

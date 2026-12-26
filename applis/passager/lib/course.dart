@@ -58,14 +58,14 @@ class _EcranCourseState extends State<EcranCourse> {
   }
 
   (String, String) get _titre {
-    final t = ch?['trajet']?['duree_s'] as num?, prix = francs(m['prix'] as num), paiement = nomsPaiement[m['mode_paiement']]!;
+    final t = ch?['trajet']?['duree_s'] as num?, prix = francs(m['prix'] as num), paiement = enPaiement(m['mode_paiement']);
     return switch (etat) {
       'recherche' => ('On cherche votre taxi', 'Dès qu’un chauffeur accepte, son nom et sa plaque s’affichent ici. Vous pouvez quitter l’écran.'),
       'sans_chauffeur' => ('Aucun taxi libre pour l’instant', 'Personne n’a pu prendre votre course. Relancez la recherche, ou appelez-nous.'),
       'acceptee' => (t == null ? 'Votre taxi arrive' : 'Votre taxi arrive dans ${duree(t)}', 'Préparez-vous. Vérifiez la plaque avant de monter.'),
       'sur_place' => ('Votre taxi est là', colis ? 'Remettez le colis et donnez le code au chauffeur.' : 'Vérifiez la plaque, montez, puis donnez le code au chauffeur.'),
       'en_route' => (colis ? 'Votre colis est en route' : 'En route', t == null ? 'Vers ${m['arrivee_nom']}.' : '${m['arrivee_nom']}, dans ${duree(t)} environ.'),
-      'arrivee' => (colis ? 'Colis livré' : 'Vous êtes arrivé', 'Payez $prix au chauffeur, $paiement. Rien de plus.'),
+      'arrivee' => (colis ? 'Colis livré' : 'Vous y êtes', 'Payez $prix au chauffeur, $paiement. Rien de plus.'),
       'payee' => ('Merci, bonne journée', 'Vous avez payé $prix au chauffeur, $paiement.'),
       'litige' => ('Nous vérifions cette course', 'L’assistance a été prévenue et va vous rappeler.'),
       _ => ('Course annulée', switch (m['annulee_par']) { 'passager' => 'Vous avez annulé cette course. Vous n’avez rien à payer.', 'chauffeur' => 'Le chauffeur a annulé : ${m['motif']}. Vous n’avez rien à payer.', _ => '${(m['motif'] as String).isEmpty ? 'Elle a été annulée par l’assistance' : m['motif']}. Vous n’avez rien à payer.' }),
@@ -124,7 +124,7 @@ class _EcranCourseState extends State<EcranCourse> {
         const SizedBox(height: 14), const Divider(),
         Ligne('Départ', m['depart_nom'] as String, detail: m['depart_repere'] as String), Ligne('Arrivée', m['arrivee_nom'] as String),
         if (colis) Ligne('Colis', m['contenu'] as String, detail: 'Pour ${m['destinataire_nom']}'),
-        Ligne('Prix', francs(m['prix'] as num), detail: '${nomsPaiement[m['mode_paiement']]}, à l’arrivée'), Ligne('Course', 'n° ${m['numero']}'),
+        Ligne('Prix', francs(m['prix'] as num), detail: 'À l’arrivée, ${enPaiement(m['mode_paiement'])}'), Ligne('Course', 'n° ${m['numero']}'),
         if (c.enCours && ch != null) Padding(padding: const EdgeInsets.only(top: 10), child: Bouton('SOS, je me sens en danger', genre: Genre.rouge, faire: _alerter)),
         if (const {'recherche', 'sans_chauffeur', 'acceptee', 'sur_place'}.contains(etat)) Padding(padding: const EdgeInsets.only(top: 6), child: TextButton(style: TextButton.styleFrom(minimumSize: const Size(48, 52), foregroundColor: Teintes.laterite, textStyle: t.labelLarge), onPressed: () async { try { await _annuler(); } on Refus catch (e) { if (context.mounted) dire(context, e.message, mal: true); } }, child: const Text('Annuler la course'))),
       ])),

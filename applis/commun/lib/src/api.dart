@@ -32,7 +32,7 @@ class Api {
   final http.Client _http;
   final String base;
   String? jeton;
-  void Function()? surExpiration;
+  void Function()? surExpiration, surCoupure;
 
   Map<String, String> get _entetes => {if (jeton != null) 'authorization': 'Bearer $jeton'};
 
@@ -49,6 +49,7 @@ class Api {
     try {
       rep = await http.Response.fromStream(await _http.send(r).timeout(Duration(seconds: secondes)));
     } catch (_) {
+      surCoupure?.call();
       throw const Refus('reseau', 'Pas de réseau. Vérifiez votre connexion puis réessayez.');
     }
     if (rep.statusCode < 300) return rep;

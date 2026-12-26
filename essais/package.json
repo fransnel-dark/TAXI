@@ -1,0 +1,7 @@
+{
+  "name": "essais",
+  "private": true,
+  "description": "Essais de bout en bout dans un vrai navigateur, contre le serveur en mode démonstration.",
+  "scripts": { "test": "node lancer.js" },
+  "dependencies": { "playwright": "1.63.0" }
+}

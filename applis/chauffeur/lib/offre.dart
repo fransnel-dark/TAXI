@@ -58,7 +58,7 @@ class _EcranOffreState extends State<EcranOffre> {
       Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), children: [
         Row(children: [Expanded(child: Text(colis ? 'Colis pour vous' : 'Course pour vous', style: t.titleLarge)), Text('$s s', style: t.titleLarge)]),
         const SizedBox(height: 4), Text(francs(o['net'] as num), style: t.headlineLarge!.copyWith(fontSize: 58, height: 1.1)),
-        Text('pour vous, sur ${francs(o['prix'] as num)} payés en ${nomsPaiement[o['mode_paiement']]}', style: t.bodyLarge),
+        Text('pour vous, sur ${francs(o['prix'] as num)} payés ${enPaiement(o['mode_paiement'])}', style: t.bodyLarge),
         const SizedBox(height: 20),
         Material(color: Colors.white, borderRadius: BorderRadius.circular(16), child: Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Prendre à ${duree(o['duree_s'] as num)} d’ici, ${distance(o['distance_m'] as num)}', style: t.bodySmall), Text(o['depart_nom'] as String, style: t.titleLarge), if ((o['depart_repere'] as String).isNotEmpty) Text(o['depart_repere'] as String),

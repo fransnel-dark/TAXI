@@ -3,3 +3,6 @@ node_modules/
 .env
 donnees/
 *.log
+essais/captures/
+infra/sauvegardes/
+infra/carte/

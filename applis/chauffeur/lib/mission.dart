@@ -89,7 +89,7 @@ class _EcranMissionState extends State<EcranMission> {
       'acceptee' => (colis ? 'Allez chercher le colis' : 'Allez chercher $nom', ''),
       'sur_place' => (colis ? 'Prenez le colis' : 'Attendez $nom', attente < 1 ? 'Le client est prévenu que vous êtes là.' : 'Le client est prévenu. Vous attendez depuis $attente min.'),
       'en_route' => (colis ? 'Livrez le colis' : 'Conduisez $nom', ''),
-      _ => ('Encaissez $prix', 'en ${nomsPaiement[m['mode_paiement']]}. Ni plus, ni moins.'),
+      _ => ('Encaissez $prix', '${m['mode_paiement'] == 'especes' ? 'En espèces' : 'Par ${nomsPaiement[m['mode_paiement']]}'}. Ni plus, ni moins.'),
     };
     return ListView(padding: EdgeInsets.zero, children: [
       ColoredBox(color: Teintes.mangue, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -108,15 +108,15 @@ class _EcranMissionState extends State<EcranMission> {
         if (etat == 'sur_place' && bloque) const Text('Trop de codes faux. L’opérateur est prévenu et va vous appeler.', style: TextStyle(color: Teintes.laterite, fontWeight: FontWeight.w600)),
         if (etat == 'sur_place' && !bloque) ...[_champCode('Code du client', colis ? 'Demandez les 4 chiffres à la personne qui remet le colis.' : 'Demandez les 4 chiffres quand le client est à bord.'), Bouton(colis ? 'Partir avec le colis' : 'Démarrer la course', faire: complet ? () => _geste('demarrer', {'code': _code.text}) : null)],
         if (etat == 'en_route' && colis) _champCode('Code de remise', '${m['destinataire_nom']} l’a reçu par message.'),
-        if (etat == 'en_route') Bouton(colis ? 'Colis remis' : 'Je suis arrivé', faire: colis && !complet ? null : () => _geste('arriver', {if (colis) 'code': _code.text})),
-        if (etat == 'arrivee') ...[Bouton('J’ai été payé', faire: () async { final net = (m['prix'] as num) - (m['commission'] as num); await _geste('payee'); if (context.mounted) dire(context, 'Course terminée. ${francs(net)} pour vous.'); }), const SizedBox(height: 6), _discret('Le client n’a pas payé', _nonPaye)],
+        if (etat == 'en_route') Bouton(colis ? 'Colis remis' : 'Nous y sommes', faire: colis && !complet ? null : () => _geste('arriver', {if (colis) 'code': _code.text})),
+        if (etat == 'arrivee') ...[Bouton('J’ai reçu l’argent', faire: () async { final net = (m['prix'] as num) - (m['commission'] as num); await _geste('payee'); if (context.mounted) dire(context, 'Course terminée. ${francs(net)} pour vous.'); }), const SizedBox(height: 6), _discret('Le client n’a pas payé', _nonPaye)],
         if (etat == 'acceptee' || etat == 'en_route') ...[const SizedBox(height: 10), Bouton('Ouvrir l’itinéraire', genre: Genre.clair, icone: Icons.navigation_outlined, faire: () => _itineraire((versArrivee ? m['arrivee_point'] : m['depart_point']) as Json, (versArrivee ? m['arrivee_nom'] : m['depart_nom']) as String))],
         if (m['passager_telephone'] != null && etat != 'arrivee') ...[const SizedBox(height: 10), Bouton('Appeler $nom', genre: Genre.noir, icone: Icons.call, faire: () => appeler(context, m['passager_telephone'] as String))],
         if (colis && versArrivee) ...[const SizedBox(height: 10), Bouton('Appeler ${m['destinataire_nom']}', genre: Genre.clair, icone: Icons.call, faire: () => appeler(context, m['destinataire_telephone'] as String))],
         const SizedBox(height: 14), const Divider(),
         if (!versArrivee) Ligne('Arrivée', m['arrivee_nom'] as String),
         if (colis) Ligne('Colis', m['contenu'] as String, detail: 'Pour ${m['destinataire_nom']}'),
-        Ligne('Prix', prix, detail: '${francs((m['prix'] as num) - (m['commission'] as num))} pour vous, en ${nomsPaiement[m['mode_paiement']]}'), Ligne('Course', 'n° ${m['numero']}'),
+        Ligne('Prix', prix, detail: '${francs((m['prix'] as num) - (m['commission'] as num))} pour vous, payé ${enPaiement(m['mode_paiement'])}'), Ligne('Course', 'n° ${m['numero']}'),
         const SizedBox(height: 10), Bouton('SOS, je me sens en danger', genre: Genre.rouge, faire: _alerter), const SizedBox(height: 4),
         if (etat == 'sur_place') _discret('Le client ne vient pas', () => _geste('absent')),
         if (etat == 'acceptee' || etat == 'sur_place') _discret('Je ne peux plus faire cette course', _rendre),

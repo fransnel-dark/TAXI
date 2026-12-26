@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:commun/commun.dart';
 import 'package:commun/essai.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,30 @@ void main() {
     expect(distance(5230), '5,2 km');
     expect(telephone('+242066110001'), '06 611 00 01');
     expect(heure('2026-12-26T23:30:00Z'), '00:30');
+  });
+
+  test('une liaison qui ne répond plus est refaite toute seule', () async {
+    var muet = false, bonjours = 0;
+    final s = await HttpServer.bind('127.0.0.1', 0);
+    s.listen((r) async {
+      final w = await WebSocketTransformer.upgrade(r);
+      w.listen((m) {
+        if ('$m'.contains('bonjour')) { bonjours++; muet = bonjours == 1; w.add('{"type":"bienvenue"}'); } else if (!muet) { w.add('{"type":"pong"}'); }
+      });
+    });
+    final d = Direct(Api(base: 'http://127.0.0.1:${s.port}')..jeton = 'j');
+    d.ouvrir();
+    await d.evenements.first;
+    expect(d.connecte.value, isTrue);
+    d.verifier();
+    await Future<void>.delayed(const Duration(seconds: 8));
+    expect(bonjours, 2);
+    expect(d.connecte.value, isTrue);
+    d.verifier();
+    await Future<void>.delayed(const Duration(seconds: 6));
+    expect(bonjours, 2, reason: 'une liaison vivante n’est pas refaite');
+    d.fermer();
+    await s.close(force: true);
   });
 
   Future<Session> ouvrir(WidgetTester t, FauxServeur f) async {

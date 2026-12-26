@@ -1,0 +1,68 @@
+# Tout le système sur une seule machine. Voir docs/mise-en-service.md.
+name: nazoya
+
+services:
+  base:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nazoya
+      POSTGRES_DB: nazoya
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE_BASE:?à définir dans infra/.env}
+    volumes: [base:/var/lib/postgresql/data]
+    shm_size: 256mb
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U nazoya -d nazoya -h 127.0.0.1]
+      interval: 10s
+      retries: 12
+
+  serveur:
+    image: ${IMAGE:-ghcr.io/fransnel-dark/taxi:latest}
+    build: { context: .., dockerfile: infra/Dockerfile }
+    restart: unless-stopped
+    depends_on: { base: { condition: service_healthy } }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://nazoya:${MOT_DE_PASSE_BASE}@base:5432/nazoya
+      URL_PUBLIQUE: ${URL_PUBLIQUE:-https://${DOMAINE}}
+    volumes: [fichiers:/donnees]
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+
+  entree:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [serveur]
+    environment:
+      DOMAINE: ${DOMAINE:?à définir dans infra/.env}
+    ports: ["${PORT_HTTP:-80}:80", "${PORT_HTTPS:-443}:443", "${PORT_HTTPS:-443}:443/udp"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificats:/data]
+
+  # Une copie de la base et des documents chaque nuit, gardée 14 jours dans infra/sauvegardes.
+  sauvegarde:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    depends_on: { base: { condition: service_healthy } }
+    environment:
+      PGHOST: base
+      PGUSER: nazoya
+      PGDATABASE: nazoya
+      PGPASSWORD: ${MOT_DE_PASSE_BASE}
+    volumes: [./sauvegarder.sh:/sauvegarder.sh:ro, ./sauvegardes:/sauvegardes, fichiers:/donnees:ro]
+    entrypoint: [bash, /sauvegarder.sh, boucle]
+
+  # Fond de carte et itinéraires par les rues : à préparer une fois avec ./carte.sh, puis `--profile carte`.
+  tuiles:
+    profiles: [carte]
+    image: maptiler/tileserver-gl:latest
+    restart: unless-stopped
+    volumes: [./carte:/data:ro]
+    command: [--file, /data/congo.mbtiles, --port, "8080"]
+
+  itineraires:
+    profiles: [carte]
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    restart: unless-stopped
+    volumes: [./carte:/data:ro]
+    command: [osrm-routed, --algorithm, mld, --max-table-size, "200", /data/congo.osrm]
+
+volumes: { base: {}, fichiers: {}, certificats: {} }

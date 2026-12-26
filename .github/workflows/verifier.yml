@@ -1,0 +1,130 @@
+name: Vérifier et construire
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      base:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: nazoya, POSTGRES_PASSWORD: nazoya, POSTGRES_DB: nazoya_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U nazoya" --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: '*/package-lock.json' }
+      - run: npm ci && npm test
+        working-directory: serveur
+      - run: npm ci && npm run build
+        working-directory: console
+
+  applis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - name: Analyse et tests
+        run: for a in commun passager chauffeur; do (cd applis/$a && flutter pub get && flutter analyze && flutter test) || exit 1; done
+      - name: Versions web
+        run: for a in passager chauffeur; do (cd applis/$a && flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href /$a/ -o ../../web/$a) || exit 1; done
+      - uses: actions/upload-artifact@v5
+        with: { name: web, path: web, retention-days: 7 }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix: { appli: [passager, chauffeur] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER }}', cache: true }
+      - name: Clé de signature, si elle est enregistrée dans les secrets du dépôt
+        env:
+          CLE: ${{ secrets.ANDROID_CLE_BASE64 }}
+          PROPRIETES: ${{ secrets.ANDROID_CLE_PROPERTIES }}
+        run: |
+          if [ -n "$CLE" ]; then
+            echo "$CLE" | base64 -d > applis/${{ matrix.appli }}/android/cle.jks
+            echo "$PROPRIETES" > applis/${{ matrix.appli }}/android/cle.properties
+          fi
+      # URL_SERVEUR : variable du dépôt (Settings, Secrets and variables, Actions, Variables), par exemple https://taxi.exemple.cg
+      - name: APK pour les téléphones
+        working-directory: applis/${{ matrix.appli }}
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }} --dart-define=URL_SERVEUR=${{ vars.URL_SERVEUR || 'https://exemple.invalid' }}
+      - uses: actions/upload-artifact@v5
+        with: { name: 'apk-${{ matrix.appli }}', path: 'applis/${{ matrix.appli }}/build/app/outputs/flutter-apk/app-release.apk', retention-days: 30 }
+
+  essais:
+    needs: [serveur, applis]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      base:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: nazoya, POSTGRES_PASSWORD: nazoya, POSTGRES_DB: nazoya }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U nazoya" --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: '*/package-lock.json' }
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: web }
+      - run: npm --prefix console ci && npm --prefix console run build
+      - run: npm --prefix serveur ci && npm --prefix serveur run build
+      - run: npm --prefix essais ci && cd essais && npx playwright install --with-deps chromium
+      - name: Une course, un colis, des coupures et une inscription, dans les vraies applis
+        run: |
+          cd serveur
+          node --env-file=.env.demo dist/src/migrer.js
+          node --env-file=.env.demo dist/src/demo.js
+          node --env-file=.env.demo dist/src/main.js > ../serveur.log 2>&1 &
+          for i in $(seq 30); do curl -sf localhost:3000/api/sante && break; sleep 1; done
+          node ../essais/lancer.js || { cat ../serveur.log; exit 1; }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: captures, path: essais/captures, retention-days: 7 }
+
+  # L'image installée sur le serveur par docker compose. Seulement depuis la branche principale, une fois tout vert.
+  image:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [serveur, applis, essais]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: web }
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/fransnel-dark/taxi:latest
+            ghcr.io/fransnel-dark/taxi:${{ github.sha }}

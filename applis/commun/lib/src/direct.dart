@@ -10,14 +10,16 @@ import 'api.dart';
 /// Liaison permanente avec le serveur. Un message dit seulement « recharge » : en perdre un n'a pas de conséquence,
 /// car l'état complet est redemandé à chaque reconnexion.
 class Direct {
-  Direct(this.api);
+  Direct(this.api) {
+    api.surCoupure = verifier;
+  }
   final Api api;
   final connecte = ValueNotifier(false);
   final _evenements = StreamController<Json>.broadcast();
   Stream<Json> get evenements => _evenements.stream;
 
   WebSocketChannel? _canal;
-  Timer? _reprise;
+  Timer? _reprise, _pouls, _attente;
   int _essais = 0;
   bool _voulu = false;
 
@@ -28,10 +30,15 @@ class Direct {
     final c = _canal = WebSocketChannel.connect(Uri.parse('${api.base.replaceFirst('http', 'ws')}/temps-reel'));
     c.ready.then((_) => c.sink.add(jsonEncode({'type': 'bonjour', 'jeton': api.jeton})), onError: (_) => _perdu(c));
     c.stream.listen((m) {
+      if (_canal != c) return;
+      _attente?.cancel();
+      _attente = null;
       final e = jsonDecode(m as String) as Json;
+      if (e['type'] == 'pong') return;
       if (e['type'] == 'bienvenue') {
         _essais = 0;
         connecte.value = true;
+        _pouls ??= Timer.periodic(const Duration(seconds: 20), (_) => verifier());
         _evenements.add(const {'type': 'reprise'});
       } else {
         _evenements.add(e);
@@ -39,9 +46,19 @@ class Direct {
     }, onError: (_) => _perdu(c), onDone: () => _perdu(c));
   }
 
+  /// Sur un réseau mobile, une liaison morte garde l'air ouverte : on demande une réponse, et sans elle on recommence.
+  void verifier() {
+    final c = _canal;
+    if (c == null || !connecte.value || _attente != null) return;
+    c.sink.add('{"type":"ping"}');
+    _attente = Timer(const Duration(seconds: 5), () { _perdu(c); c.sink.close().ignore(); });
+  }
+
   void _perdu(WebSocketChannel c) {
     if (_canal != c) return;
     _canal = null;
+    _attente?.cancel();
+    _attente = null;
     connecte.value = false;
     if (_voulu) _reprise = Timer(Duration(seconds: min(15, 1 << min(_essais++, 4))), ouvrir);
   }
@@ -56,6 +73,10 @@ class Direct {
   void fermer() {
     _voulu = false;
     _reprise?.cancel();
+    _attente?.cancel();
+    _attente = null;
+    _pouls?.cancel();
+    _pouls = null;
     final c = _canal;
     _canal = null;
     connecte.value = false;

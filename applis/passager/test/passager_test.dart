@@ -80,7 +80,7 @@ void main() {
     expect(find.text('101 DEMO 5'), findsOneWidget);
     expect(find.text('4821'), findsOneWidget);
     expect(find.text('Appeler Serge'), findsOneWidget);
-    for (final (etat, titre) in [('sur_place', 'Votre taxi est là'), ('en_route', 'En route'), ('arrivee', 'Vous êtes arrivé'), ('litige', 'Nous vérifions cette course')]) {
+    for (final (etat, titre) in [('sur_place', 'Votre taxi est là'), ('en_route', 'En route'), ('arrivee', 'Vous y êtes'), ('litige', 'Nous vérifions cette course')]) {
       c.suivre(mission(etat, taxi: true));
       await t.pump(const Duration(seconds: 1));
       expect(find.text(titre), findsOneWidget);

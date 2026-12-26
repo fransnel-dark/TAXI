@@ -29,6 +29,8 @@ String jourHeure(String iso) => '${_deux(heureCongo(iso).day)}/${_deux(heureCong
 String dateCourte(DateTime d) => '${_deux(d.day)}/${_deux(d.month)}/${d.year}';
 
 const nomsPaiement = {'especes': 'Espèces', 'mtn': 'MTN MoMo', 'airtel': 'Airtel Money'};
+/// Dans une phrase : « en espèces », « par MTN MoMo ».
+String enPaiement(Object? mode) => mode == 'especes' ? 'en espèces' : 'par ${nomsPaiement[mode]}';
 const nomsEtat = {
   'recherche': 'Recherche', 'sans_chauffeur': 'Sans chauffeur', 'acceptee': 'En approche', 'sur_place': 'Au départ', 'en_route': 'En route',
   'arrivee': 'À payer', 'payee': 'Payée', 'litige': 'Litige', 'annulee': 'Annulée',

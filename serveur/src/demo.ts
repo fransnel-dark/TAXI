@@ -12,11 +12,11 @@ if ((await c.query(`select 1 from messages where canal in ('whatsapp', 'sms') li
 
 const EQUIPE = [['+242060000001', 'Responsable (démo)', 'admin'], ['+242060000002', 'Opératrice (démo)', 'operateur'], ['+242060000003', 'Robot (démo)', 'operateur']];
 const CHAUFFEURS: [string, string, string, string, string, number, number][] = [
-  ['+242050000011', 'Chauffeur démo 1', '101 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7868, 11.8662],
-  ['+242050000012', 'Chauffeur démo 2', '102 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7985, 11.8470],
-  ['+242050000013', 'Chauffeur démo 3', '103 DEMO 5', 'Toyota Starlet', 'bleu et blanc', -4.7915, 11.8830],
-  ['+242050000014', 'Chauffeur démo 4', '104 DEMO 5', 'Toyota Yaris', 'bleu et blanc', -4.8092, 11.8625],
-  ['+242050000015', 'Chauffeur démo 5', '105 DEMO 5', 'Hyundai i10', 'bleu et blanc', -4.7672, 11.8730],
+  ['+242050000011', 'Serge (démo)', '101 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7868, 11.8662],
+  ['+242050000012', 'Clarisse (démo)', '102 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7985, 11.8470],
+  ['+242050000013', 'Landry (démo)', '103 DEMO 5', 'Toyota Starlet', 'bleu et blanc', -4.7915, 11.8830],
+  ['+242050000014', 'Prince (démo)', '104 DEMO 5', 'Toyota Yaris', 'bleu et blanc', -4.8092, 11.8625],
+  ['+242050000015', 'Firmin (démo)', '105 DEMO 5', 'Hyundai i10', 'bleu et blanc', -4.7672, 11.8730],
 ];
 await c.query('begin');
 for (const [t, n, r] of EQUIPE) await c.query('insert into utilisateurs (telephone, nom, role_console) values ($1, $2, $3) on conflict (telephone) do update set nom = $2, role_console = $3', [t, n, r]);

@@ -48,7 +48,7 @@ export class TempsReel implements OnModuleDestroy {
         try {
           const m = JSON.parse(String(brut));
           vivantes.add(prise);
-          if (session) { for (const f of this.recepteurs) f(session, m); return; }
+          if (session) { if (m?.type === 'ping') prise.send('{"type":"pong"}'); else for (const f of this.recepteurs) f(session, m); return; }
           if (m?.type !== 'bonjour' || typeof m.jeton !== 'string') return prise.close(4401, 'jeton attendu');
           const s = await lireSession(this.bd, m.jeton);
           if (!s) return prise.close(4401, 'session expirée');
