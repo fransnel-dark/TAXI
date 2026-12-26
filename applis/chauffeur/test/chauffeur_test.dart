@@ -19,6 +19,8 @@ class AlerteEcrite implements Alerte {
   void prevenir(String titre, String texte) => l.add('avis : $texte');
   @override
   void taire() => l.add('silence');
+  @override
+  void passerDerriere() => l.add('derrière');
 }
 
 Json etat([Json plus = const {}]) => {'statut': 'valide', 'motif': '', 'en_ligne': false, 'ville_id': 'pnr', 'nom': 'Serge', 'telephone': '+242050000011', 'solde': 5000, 'plaque': '101 DEMO 5', 'modele': 'Toyota Corolla', 'couleur': 'bleu', 'numero_municipal': '', 'pieces': <Object>[], 'note': 4.5, 'aujourdhui': {'courses': 3, 'gains': 2970}, 'offre': null, 'mission': null, 'recharge': null, ...plus};
@@ -66,6 +68,11 @@ void main() {
     await relire(t, p);
     expect(a.l.where((x) => x.startsWith('sonne')).length, 1);
     expect(find.text('990\u00a0F'), findsOneWidget);
+    for (final e in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      t.binding.handleAppLifecycleStateChanged(e);
+    }
+    expect(a.l, contains('derrière'));
+    await relire(t, p);
     await toucher(t, find.text('Accepter'));
     expect(a.l.last, 'silence');
     expect(find.text('Allez chercher Marie'), findsOneWidget);

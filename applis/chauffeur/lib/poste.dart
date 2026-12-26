@@ -172,6 +172,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) alerte.passerDerriere();
     if (state != AppLifecycleState.resumed || !session.connectee) return;
     session.direct.reveiller();
     // Suivi muet : appli à l'écran, Android accepte de relancer le service.

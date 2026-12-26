@@ -70,18 +70,18 @@ def attendre(f, duree):
     while time.time() - t < duree:
         if f(): return time.time() - t
         time.sleep(.4)
-def commander_et_ecouter(nom):
-    """Commande une course et mesure le temps mis par le téléphone pour sonner."""
+def commander_et_ecouter(nom, avant=lambda: None):
+    """Commande une course et mesure le temps mis par le téléphone pour afficher une alerte sonore."""
     assert not sonne(), 'une ancienne alerte est encore affichée'
     depart, arrivee = {'nom': 'Rond-point Lumumba', 'lat': -4.7876967, 'lon': 11.8650165}, {'nom': 'Aéroport Agostinho-Neto', 'lat': -4.8157476, 'lon': 11.8853861}
     devis = api(CLIENT, '/devis', {'depart': depart, 'arrivee': arrivee})
-    m = api(CLIENT, '/missions', {'devis_id': devis['id'], 'cle': f'essai-android-{time.time_ns()}'}); s = attendre(sonne, 40)
+    m = api(CLIENT, '/missions', {'devis_id': devis['id'], 'cle': f'essai-android-{time.time_ns()}'}); avant(); s = attendre(sonne, 40)
     bilan.append((nom, s is not None, s or 0))
     if s is not None:
         f = re.search(rf'NotificationRecord\([^\n]*pkg={re.escape(APPLI)}[^\n]*channel=offres[^\n]*', sh('dumpsys notification --noredact')); joue = re.findall(r'[^\n]*USAGE_NOTIFICATION[^\n]*state:started[^\n]*|[^\n]*state:started[^\n]*USAGE_NOTIFICATION[^\n]*', sh('dumpsys audio'))
         dire(f"{nom} : LE TÉLÉPHONE SONNE après {s:.1f} s ; importance {re.search(r'importance=(\d)', f[0])[1] if f else '?'} sur 5, son en cours : {'oui' if joue else 'non vu'}")
     else:
-        photo('muet'); dire(f"{nom} : MUET. Course : {api(CLIENT, '/missions/' + m['id'])['etat']}, position : {position()}"); print(sh('logcat -d -t 80 flutter:V *:E')[-3000:])
+        photo('muet'); dire(f"{nom} : MUET. Course : {api(CLIENT, '/missions/' + m['id'])['etat']}, position : {position()}, sons en cours : {re.findall('[^,;]*state:started[^,;]*', sh('dumpsys audio'))}"); print(sh('logcat -d -t 80 flutter:V *:E')[-3000:])
     return m
 def annuler(m):
     api(CLIENT, f"/missions/{m['id']}/annuler", {'motif': 'Essai'}); s = attendre(lambda: not sonne(), 20); bilan.append(('   se tait quand le client annule', s is not None, s or 0))
@@ -98,7 +98,9 @@ sh(f'am start -n {APPLI}/.MainActivity'); connecter('050000011')
 toucher('^Passer en ligne$'); voir('Vous êtes en ligne'); photo('en-ligne'); dire('chauffeur en ligne')
 ok = service(); dire('service visible actif : ' + ('oui' if ok else 'NON')); bilan.append(('service en ligne', ok, 0))
 
-sh('input keyevent 3'); time.sleep(3); m = commander_et_ecouter('1. appli derrière, écran allumé'); photo('notification'); annuler(m)
+def quitter_en_pleine_offre(): voir('Course pour vous'); photo('offre-devant'); sh('input keyevent 3')
+m = commander_et_ecouter("0. l'offre est à l'écran, puis on quitte l'appli", quitter_en_pleine_offre); annuler(m)
+m = commander_et_ecouter('1. appli derrière, écran allumé'); photo('notification'); annuler(m)
 dormir(False); time.sleep(20); m = commander_et_ecouter('2. écran éteint'); annuler(m)
 dormir(True); time.sleep(75); dire(f"après 75 s de veille profonde, il est {time.strftime('%H:%M:%S', time.gmtime())} UTC, dernière position reçue : {position()}"); coulisses()
 m = commander_et_ecouter('3. écran éteint et veille profonde')

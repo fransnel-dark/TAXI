@@ -11,12 +11,15 @@ abstract class Alerte {
   void sonner(String titre, String texte);
   void prevenir(String titre, String texte);
   void taire();
+  /// L'appli quitte l'écran.
+  void passerDerriere();
 }
 
 /// Écran allumé : klaxon en boucle et vibration. Appli derrière ou écran éteint : notification qui insiste.
 class AlerteTelephone implements Alerte {
   final _son = AudioPlayer()..audioCache = AudioCache(prefix: ''), _avis = FlutterLocalNotificationsPlugin();
   bool _pret = false;
+  (String, String)? _enCours;
   static bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool get _devant => WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused && WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden;
 
@@ -30,12 +33,25 @@ class AlerteTelephone implements Alerte {
 
   @override
   void sonner(String titre, String texte) {
+    _enCours = (titre, texte);
     if (_devant || kIsWeb) {
       _son.setReleaseMode(ReleaseMode.loop).then((_) => _son.play(AssetSource('sons/klaxon.wav'))).ignore();
       if (!kIsWeb) Vibration.vibrate(pattern: const [0, 400, 200, 700, 600], repeat: 0).ignore();
     } else {
-      _montrer(1, titre, texte, AndroidNotificationDetails('offres', 'Nouvelles courses', importance: Importance.max, priority: Priority.max, category: AndroidNotificationCategory.call, sound: const RawResourceAndroidNotificationSound('klaxon'), additionalFlags: Int32List.fromList(const [4]), color: Teintes.mangue, visibility: NotificationVisibility.public));
+      _insister(titre, texte);
     }
+  }
+
+  void _insister(String titre, String texte) =>
+      _montrer(1, titre, texte, AndroidNotificationDetails('offres', 'Nouvelles courses', importance: Importance.max, priority: Priority.max, category: AndroidNotificationCategory.call, sound: const RawResourceAndroidNotificationSound('klaxon'), additionalFlags: Int32List.fromList(const [4]), color: Teintes.mangue, visibility: NotificationVisibility.public));
+
+  /// Une offre sonnait à l'écran : la notification prend le relais, sinon rien ne dirait d'où vient le klaxon.
+  @override
+  void passerDerriere() {
+    final o = _enCours;
+    if (o == null || !_pret) return;
+    _couper();
+    _insister(o.$1, o.$2);
   }
 
   @override
@@ -48,9 +64,13 @@ class AlerteTelephone implements Alerte {
 
   @override
   void taire() {
-    _son.stop().ignore();
-    if (kIsWeb) return;
-    Vibration.cancel().ignore();
+    _enCours = null;
+    _couper();
     if (_pret) _avis.cancel(id: 1).ignore();
+  }
+
+  void _couper() {
+    _son.stop().ignore();
+    if (!kIsWeb) Vibration.cancel().ignore();
   }
 }

@@ -16,14 +16,14 @@ exports.ouvrir = async (b, nom, lat, lon) => {
 exports.bouton = (p, t) => p.getByRole('button', { name: t }).first();
 exports.toucher = async (p, t) => { const l = exports.bouton(p, t); await l.waitFor({ state: 'attached', timeout: 12000 }); await l.click({ timeout: 8000 }); };
 exports.voir = (p, t, ms = 12000) => p.waitForFunction(([s, r]) => { const f = r ? (x) => new RegExp(s).test(x) : (x) => x.includes(s);
-  return [...document.querySelectorAll('flt-semantics-host [aria-label], flt-semantics-host span, flt-semantics-host flt-semantics')].some((e) => f(e.getAttribute('aria-label') || '') || f(e.children.length ? '' : e.textContent)); }, t instanceof RegExp ? [t.source, true] : [t, false], { timeout: ms, polling: 100 }).catch(() => { throw new Error(p.nom + ' : jamais vu ' + t); });
+  return [...document.querySelectorAll('flt-semantics-host [aria-label], flt-semantics-host span, flt-semantics-host :is(h1, h2, h3, h4, h5, h6), flt-semantics-host flt-semantics')].some((e) => f(e.getAttribute('aria-label') || '') || f(e.children.length ? '' : e.textContent)); }, t instanceof RegExp ? [t.source, true] : [t, false], { timeout: ms, polling: 100 }).catch(() => { throw new Error(p.nom + ' : jamais vu ' + t); });
 exports.photo = async (p, n) => { await p.waitForTimeout(450); await p.screenshot({ path: `${D}${n}.png` }); };
 exports.ecrire = async (p, label, v) => { const l = p.getByLabel(label).first(); await l.waitFor({ state: 'attached', timeout: 8000 }); await l.focus(); await p.waitForTimeout(150); await p.keyboard.type(v, { delay: 15 }); };
 exports.entrer = async (p, tel) => {
   await exports.voir(p, 'Votre numéro', 20000); await exports.ecrire(p, /Téléphone/, tel); await exports.toucher(p, 'Recevoir le code');
   const code = await exports.texte(p, /le code est (\d{6})/); await exports.ecrire(p, /Code à 6 chiffres/, code); await exports.toucher(p, 'Entrer');
 };
-exports.texte = async (p, r) => { await exports.voir(p, r); return p.evaluate((s) => { for (const e of document.querySelectorAll('flt-semantics-host [aria-label], flt-semantics-host span')) { const m = new RegExp(s).exec((e.getAttribute('aria-label') || '') + ' ' + e.textContent); if (m) return m[1] ?? m[0]; } }, r.source); };
+exports.texte = async (p, r) => { await exports.voir(p, r); return p.evaluate((s) => { for (const e of document.querySelectorAll('flt-semantics-host [aria-label], flt-semantics-host span, flt-semantics-host :is(h1, h2, h3, h4, h5, h6)')) { const m = new RegExp(s).exec((e.getAttribute('aria-label') || '') + ' ' + e.textContent); if (m) return m[1] ?? m[0]; } }, r.source); };
 
 const t0 = Date.now();
 exports.etape = (t) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5) + ' s  ' + t);

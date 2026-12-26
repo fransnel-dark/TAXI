@@ -125,7 +125,7 @@ keyPassword=…
 
 ### Essai obligatoire sur de vrais téléphones
 
-Les essais automatiques jouent les applis dans un navigateur. Ils ne disent rien du comportement d'Android quand l'écran est éteint. Avant le pilote, sur un Tecno, un Infinix, un itel et un Samsung d'entrée de gamme :
+Un essai automatique vérifie sur un Android émulé que la course sonne écran éteint et en veille profonde. Il ne dit rien des économiseurs de batterie que les marques ajoutent, et qui arrêtent souvent les applications. Avant le pilote, sur un Tecno, un Infinix, un itel et un Samsung d'entrée de gamme :
 
 - [ ] Chauffeur en ligne, écran éteint 30 minutes dans la poche : la course sonne.
 - [ ] Même essai pendant que YouTube ou WhatsApp est ouvert.
