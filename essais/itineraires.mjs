@@ -5,7 +5,7 @@ const VILLES = {
   'Pointe-Noire': [[-4.7877, 11.865], [-4.8157, 11.8854], [-4.7859, 11.867], [-4.7915, 11.883], [-4.7985, 11.847], [-4.76, 11.87], [-4.775, 11.9]],
   Brazzaville: [[-4.2694, 15.2832], [-4.2517, 15.253], [-4.26, 15.265], [-4.235, 15.275], [-4.285, 15.245], [-4.22, 15.255]],
 };
-const it = new Itineraires({ OSRM_URL: process.env.OSRM_URL });
+const it = new Itineraires({ OSRM_URL: process.env.OSRM_URL }, { valeurs: async () => ({ vitesse_ville: 22 }) });
 for (const [ville, brut] of Object.entries(VILLES)) {
   const pts = brut.map(([lat, lon]) => ({ lat, lon })), rd = [], rt = [];
   for (const b of pts) {

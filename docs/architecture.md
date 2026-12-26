@@ -98,7 +98,7 @@ Toutes les secondes, pour chaque course en recherche :
 
 1. Prendre les chauffeurs validés, en ligne, libres, avec une position de moins de 60 secondes, dans un rayon de 3 km.
 2. Écarter ceux dont le solde ne couvre pas la commission, et ceux qui ont déjà refusé cette course.
-3. Calculer le temps de route des 10 plus proches.
+3. Calculer le temps de route des 10 plus proches. OSRM ignore la circulation : ses durées étaient deux fois trop courtes à l'essai. Le serveur garde donc ses distances, mais n'annonce jamais plus vite que la vitesse moyenne en ville (22 km/h au départ, réglable).
 4. Proposer au premier pendant 20 secondes, puis au suivant. Un chauffeur qui attend depuis longtemps gagne jusqu'à deux minutes d'avance sur les autres.
 5. Après 40 secondes, élargir à 6 km. Après 2 minutes, arrêter et prévenir l'opérateur.
 
@@ -167,7 +167,7 @@ WebSocket sur `/temps-reel` : le premier message porte le jeton. Le serveur envo
 
 | Où | Quoi |
 | --- | --- |
-| `serveur/test` | 38 tests sur une vraie base : transitions interdites, double acceptation, commission unique, recharge notifiée deux fois, droits d'accès |
+| `serveur/test` | 39 tests, la plupart sur une vraie base : transitions interdites, double acceptation, commission unique, recharge notifiée deux fois, droits d'accès |
 | `applis/*/test` | 16 tests des écrans, dont la reconnexion après une coupure silencieuse |
 | `essais` | 4 parcours dans un vrai navigateur, applis et serveur ensemble : course, colis, coupures de réseau avec SOS et annulation, inscription d'un chauffeur jusqu'à sa validation |
 

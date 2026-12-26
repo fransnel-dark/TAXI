@@ -30,6 +30,9 @@ jobs:
           file tuile.png; test "$(stat -c %s tuile.png)" -gt 1500
           npm --prefix ../serveur ci && npm --prefix ../serveur run build
           OSRM_URL=http://localhost:5000 node ../essais/itineraires.mjs
+      # Les conteneurs écrivent en root : sans cela, l'envoi échoue.
+      - run: sudo chown -R "$USER" infra/carte && ls -la infra/carte
+        if: always()
       - uses: actions/upload-artifact@v5
         if: always()
         with:

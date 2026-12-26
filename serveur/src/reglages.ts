@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Bd } from './bd.js';
 
 export type Cle = 'taux_commission' | 'bonus_bienvenue' | 'delai_offre' | 'duree_recherche' | 'rayon' | 'rayon_max'
-  | 'position_fraiche' | 'attente_passager' | 'recharge_minimum' | 'colis_actif';
+  | 'position_fraiche' | 'attente_passager' | 'recharge_minimum' | 'colis_actif' | 'vitesse_ville';
 
 @Injectable()
 export class Reglages {

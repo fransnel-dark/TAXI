@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lireConfig } from '../src/config.js';
 import { typeReel } from '../src/fichiers.js';
-import { trajetEstime } from '../src/itineraires.js';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Itineraires, trajetEstime } from '../src/itineraires.js';
 import { estNuit, prixDistance } from '../src/lieux.js';
 import { normaliserTelephone } from '../src/securite.js';
 
@@ -35,4 +37,21 @@ test('la production refuse de démarrer mal configurée', () => {
   assert.equal(lireConfig(bon).demo, false);
   assert.equal(lireConfig({ ...bon, MODE: undefined }).demo, false, 'sans MODE, on est en production');
   for (const m of [{ WHATSAPP_JETON: '' }, { SECRET: 's'.repeat(20) }, { URL_PUBLIQUE: 'http://exemple.cg' }, { DATABASE_URL: '' }]) assert.throws(() => lireConfig({ ...bon, ...m }));
+});
+test('OSRM : on garde ses distances, jamais ses durées de route vide', async () => {
+  let reponse: unknown, appels = 0;
+  const s = createServer((_q, r) => { appels++; r.statusCode = reponse ? 200 : 500; r.end(JSON.stringify(reponse ?? {})); });
+  await new Promise<void>((ok) => s.listen(0, ok));
+  const it = new Itineraires({ OSRM_URL: `http://localhost:${(s.address() as AddressInfo).port}` } as any, { valeurs: async () => ({ vitesse_ville: 20 }) } as any);
+  const a = { lat: -4.7876967, lon: 11.8650165 }, b = { lat: -4.8157476, lon: 11.8853861 };
+  try {
+    reponse = { durations: [[240], [2400], [null]], distances: [[5000], [5000], [null]] };
+    const [rapide, lent, sansRoute] = await it.vers([a, a, a], b);
+    assert.deepEqual(rapide, { distance_m: 5000, duree_s: 960 }, '5 km à 20 km/h, plus une minute, et non 4 minutes');
+    assert.equal(lent!.duree_s, 2400, 'une route vraiment lente reste lente');
+    assert.deepEqual(sansRoute, trajetEstime(a, b, 20));
+    reponse = undefined;
+    assert.deepEqual(await it.vers([a], b), [trajetEstime(a, b, 20)], 'en panne, on estime');
+    await it.vers([a], b); assert.equal(appels, 2, 'et on n’insiste pas pendant 30 secondes');
+  } finally { s.close(); }
 });

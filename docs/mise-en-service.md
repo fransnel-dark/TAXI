@@ -4,6 +4,17 @@ De la démonstration sur un ordinateur jusqu'aux premiers vrais clients. Les ét
 
 ## 1. Voir le système sur un ordinateur
 
+### Le plus simple, avec Docker seul
+
+1. Installez [Docker Desktop](https://docs.docker.com/get-docker/). Sous Windows, tapez les commandes dans Git Bash ou WSL.
+2. Récupérez le projet : `git clone https://github.com/fransnel-dark/taxi.git && cd taxi`
+3. Sur GitHub, onglet **Actions**, ouvrez la dernière exécution verte de « Vérifier et construire », téléchargez **web** en bas de page et décompressez-le dans `web/`, pour obtenir `web/passager/` et `web/chauffeur/`.
+4. Lancez `infra/demo.sh`. Il construit tout, crée des comptes d'exemple et affiche les trois adresses.
+
+`infra/demo.sh robots` ajoute trois chauffeurs virtuels, `infra/demo.sh stop` arrête, `infra/demo.sh effacer` efface les données d'essai.
+
+### Pour développer
+
 Il faut [Docker](https://docs.docker.com/get-docker/), [Node 22](https://nodejs.org) et [Flutter 3.50](https://docs.flutter.dev/get-started/install).
 
 ```bash
@@ -130,6 +141,7 @@ Sans carte, les applis montrent les repères sur un fond uni, et les distances s
 2. Décompressez les fichiers dans `infra/carte/`.
 3. Dans `infra/.env`, activez les lignes `CARTE_URL` et `OSRM_URL`.
 4. `docker compose --profile carte up -d`
+5. Chronométrez une vingtaine de vrais trajets, puis ajustez « Vitesse moyenne d'un taxi en ville » dans la console, **Réglages**. Cette valeur sert aussi sans la carte.
 
 ## 7. Passer en production
 
