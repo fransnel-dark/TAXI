@@ -77,7 +77,7 @@ export function Carte({ hauteur, ville, marques = [], trace, surClic, cadrer }: 
   useEffect(() => {
     const v = config.villes.find((x: any) => x.id === ville) ?? config.villes[0];
     const c = (carte.current = L.map(boite.current!, { attributionControl: true, zoomControl: true, zoomAnimation: false, fadeAnimation: false }).setView([v?.centre.lat ?? -4.79, v?.centre.lon ?? 11.86], 14));
-    c.attributionControl.setPrefix(false); c.attributionControl.addAttribution('© contributeurs OpenStreetMap');
+    c.attributionControl.setPrefix(false); c.attributionControl.addAttribution((config.carte_url ? '© OpenMapTiles ' : '') + '© contributeurs OpenStreetMap');
     if (config.carte_url) L.tileLayer(config.carte_url, { maxZoom: 19 }).addTo(c);
     else api('GET', `/console/reperes?ville=${v?.id ?? ville}`).then((r: any[]) => {
       if (carte.current !== c) return;

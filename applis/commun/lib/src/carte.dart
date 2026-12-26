@@ -24,7 +24,7 @@ class CarteCourse extends StatelessWidget {
         Marker(point: _p(depart), width: 20, height: 20, child: const _Rond(Teintes.bleu)), Marker(point: _p(arrivee), width: 20, height: 20, child: const _Rond(Teintes.encre)),
         if (taxi != null) Marker(point: _p(taxi!), width: 58, height: 34, child: CustomPaint(painter: _MiniTaxi())),
       ]),
-      SimpleAttributionLayer(backgroundColor: const Color(0xddffffff), foregroundColor: Teintes.encre, builder: (_) => const Text('© contributeurs OpenStreetMap', style: TextStyle(fontSize: 11))),
+      SimpleAttributionLayer(backgroundColor: const Color(0xddffffff), foregroundColor: Teintes.encre, builder: (_) => const Text('© OpenMapTiles © contributeurs OpenStreetMap', style: TextStyle(fontSize: 11))),
     ]))));
   }
 }

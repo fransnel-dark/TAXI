@@ -5,7 +5,7 @@ name: Préparer la carte
 on:
   workflow_dispatch:
   push:
-    paths: [infra/carte.sh, .github/workflows/carte.yml]
+    paths: [infra/carte.sh, essais/itineraires.mjs, .github/workflows/carte.yml]
 
 permissions:
   contents: read
@@ -16,19 +16,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
       - run: ./infra/carte.sh
       - name: Le fond de carte et les itinéraires répondent
         working-directory: infra
         run: |
           printf 'DOMAINE=localhost\nMOT_DE_PASSE_BASE=x\n' > .env
-          docker compose --profile carte run -d --name t -p 8080:8080 --no-deps tuiles
-          docker compose --profile carte run -d --name o -p 5000:5000 --no-deps itineraires
+          docker compose --profile carte run -d --name essai-tuiles -p 8080:8080 --no-deps tuiles
+          docker compose --profile carte run -d --name essai-osrm -p 5000:5000 --no-deps itineraires
           for i in $(seq 40); do curl -sf -o tuile.png 'http://localhost:8080/styles/basic-preview/256/14/8731/8410.png' && break; sleep 2; done || true
-          docker logs t 2>&1 | tail -15
+          docker logs essai-tuiles 2>&1 | tail -15
           file tuile.png; test "$(stat -c %s tuile.png)" -gt 1500
-          curl -sf 'http://localhost:5000/route/v1/driving/11.8650,-4.7877;11.8854,-4.8157?overview=false' | tee route.json
-          python3 -c "import json;r=json.load(open('route.json'))['routes'][0];print(round(r['distance']),'m',round(r['duration']),'s');assert 3000<r['distance']<12000"
+          npm --prefix ../serveur ci && npm --prefix ../serveur run build
+          OSRM_URL=http://localhost:5000 node ../essais/itineraires.mjs
       - uses: actions/upload-artifact@v5
+        if: always()
         with:
           name: carte-congo
           path: |
