@@ -107,7 +107,10 @@ m = commander_et_ecouter('3. écran éteint et veille profonde')
 # Réveil : l'offre est à l'écran, et une course ratée pendant la veille doit arriver tout de suite.
 reveiller(); sh(f'am start -n {APPLI}/.MainActivity'); voir('Course pour vous', 30); photo('offre'); toucher('^Accepter$'); voir('Allez chercher'); photo('acceptee'); dire('course acceptée au réveil')
 e = api(CLIENT, f"/missions/{m['id']}")['etat']; bilan.append(('course acceptée au réveil', e == 'acceptee', 0)); annuler(m)
-sh(f'am force-stop {APPLI}'); sh(f'am start -n {APPLI}/.MainActivity'); voir('Vous êtes en ligne', 60); time.sleep(6)
+relances = 0
+for _ in range(4):
+    sh(f'am force-stop {APPLI}'); sh(f'am start -n {APPLI}/.MainActivity'); voir('Vous êtes en ligne', 60); time.sleep(3); relances += service()
+dire(f'service actif après {relances} relances sur 4'); bilan.append(('service actif après chaque relance', relances == 4, 0))
 dormir(True); time.sleep(45); coulisses(); m = commander_et_ecouter('4. appli relancée, puis écran éteint'); annuler(m); reveiller()
 
 if len(sys.argv) > 2:

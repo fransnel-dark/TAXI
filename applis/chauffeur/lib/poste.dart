@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:commun/commun.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -26,7 +27,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
   StreamSubscription<Position>? _gps;
   Position? _point;
   bool _gpsEteint = false;
-  DateTime _dernierPoint = DateTime(2000), _dernierEnvoi = DateTime(2000);
+  DateTime _dernierPoint = DateTime(2000), _dernierFlux = DateTime(2000), _dernierEnvoi = DateTime(2000);
 
   Json? etat;
   /// Moment où l'offre affichée se termine, compté sur l'horloge de ce téléphone.
@@ -47,6 +48,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(charger());
     } else {
       etat = null;
+      _garder(false).ignore();
       _arreterGps();
       alerte.taire();
       notifyListeners();
@@ -90,6 +92,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
     if (ancienne != null && mission == null && !voulu) unawaited(_expliquer(ancienne as String));
     if (avant != null && mission != null && ancienne == null && !voulu) alerte.prevenir('Course confiée par l’opérateur', '${mission!['depart_nom']} vers ${mission!['arrivee_nom']}');
     if (avant?['statut'] == 'a_verifier' && j['statut'] == 'valide') alerte.prevenir('Dossier validé', 'Vous pouvez recevoir des courses.');
+    _garder(enLigne).ignore();
     enLigne ? _suivreGps() : _arreterGps();
     notifyListeners();
   }
@@ -115,24 +118,35 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
 
   Json _corps(Position p) => {'lat': p.latitude, 'lon': p.longitude, 'cap': p.heading.isFinite && p.heading >= 0 ? p.heading : null};
 
-  /// Sur Android, un service visible dans la barre de notification garde l'appli en vie écran éteint.
+  static const _android = MethodChannel('nazoya/en-ligne');
+  bool _garde = false;
+
+  /// Tant que le chauffeur est en ligne, un service visible garde l'appli en vie écran éteint. Il ne dépend pas du GPS,
+  /// qui se tait souvent. Android le refuse hors de l'écran : on redemande alors en y revenant.
+  Future<void> _garder(bool actif) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android || actif == _garde) return;
+    try {
+      final fait = await _android.invokeMethod<bool>(actif ? 'demarrer' : 'arreter') ?? false;
+      _garde = actif && fait;
+    } on MissingPluginException catch (_) {}
+  }
+
   void _suivreGps() {
     if (_gps != null) return;
     // L'appli a pu redémarrer alors que le chauffeur était en ligne : sans cela, elle ne sonnerait plus écran éteint.
     alerte.preparer().ignore();
-    const texte = 'Vous êtes en ligne et pouvez recevoir des courses.';
+    _dernierFlux = DateTime.now();
     final LocationSettings r = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-      ? AndroidSettings(accuracy: LocationAccuracy.high, intervalDuration: const Duration(seconds: 5), foregroundNotificationConfig: const ForegroundNotificationConfig(notificationTitle: '$nomMarque Chauffeur', notificationText: texte, notificationChannelName: 'En ligne', enableWakeLock: true, setOngoing: true, color: Teintes.mangue))
+      ? AndroidSettings(accuracy: LocationAccuracy.high, intervalDuration: const Duration(seconds: 5))
       : const LocationSettings(accuracy: LocationAccuracy.high);
-    _gps = Geolocator.getPositionStream(locationSettings: r).listen(_recevoir, onError: _surErreurGps, onDone: () => _gps = null);
+    _gps = Geolocator.getPositionStream(locationSettings: r).listen((p) { _dernierFlux = DateTime.now(); _recevoir(p); }, onError: _surErreurGps, onDone: () => _gps = null);
+    if (_point == null) maPosition().then(_recevoir).ignore();
   }
   void _arreterGps() {
     _gps?.cancel().ignore();
     _gps = null;
   }
 
-  /// Une erreur du GPS ne doit pas arrêter le suivi : le service qui garde l'appli en vie s'arrêterait avec lui,
-  /// et Android refuse d'en démarrer un autre tant que l'écran est éteint.
   void _surErreurGps(Object e) {
     if (e is! LocationServiceDisabledException || _gpsEteint) return;
     _gpsEteint = true;
@@ -159,6 +173,8 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
     if (!session.connectee) return;
     if (!session.direct.connecte.value || etat == null) await charger();
     if (!enLigne) return;
+    // Demandé trop tôt après un lancement, ou après une coupure du GPS, le suivi peut rester muet sans erreur : on le refait.
+    if (DateTime.now().difference(_dernierFlux).inSeconds > 40) _arreterGps();
     _suivreGps();
     if (DateTime.now().difference(_dernierPoint).inSeconds < 18) return;
     if (_point != null && !_gpsEteint) _transmettre(_point!);
@@ -175,8 +191,6 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
     if (state == AppLifecycleState.hidden) alerte.passerDerriere();
     if (state != AppLifecycleState.resumed || !session.connectee) return;
     session.direct.reveiller();
-    // Suivi muet : appli à l'écran, Android accepte de relancer le service.
-    if (_gps != null && DateTime.now().difference(_dernierPoint).inSeconds > 60) _arreterGps();
     unawaited(charger().then((_) => _battre()));
   }
   @override

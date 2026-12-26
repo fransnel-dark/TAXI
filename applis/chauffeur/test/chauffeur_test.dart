@@ -86,6 +86,23 @@ void main() {
     expect(a.l, contains('prêt'));
   });
 
+  testWidgets('le service Android suit l’état en ligne, et il est redemandé si Android l’a refusé', (t) async {
+    final gestes = <String>[];
+    var permis = false;
+    t.binding.defaultBinaryMessenger.setMockStreamHandler(const EventChannel('flutter.baseflow.com/geolocator_updates'), MockStreamHandler.inline(onListen: (_, _) {}));
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('nazoya/en-ligne'), (m) async { gestes.add(m.method); return permis; });
+    final f = serveur(etat({'en_ligne': true})), p = await ouvrir(t, f, AlerteEcrite());
+    expect(gestes.toSet(), {'demarrer'});
+    permis = true;
+    await relire(t, p);
+    gestes.clear();
+    await relire(t, p);
+    expect(gestes, isEmpty, reason: 'le service tourne déjà');
+    f.reponses['GET /chauffeur/etat'] = etat();
+    await relire(t, p);
+    expect(gestes, ['arreter']);
+  });
+
   testWidgets('taxi garé, GPS muet : le suivi continue et la dernière position est redite, sauf si la localisation est éteinte', (t) async {
     const gps = MethodChannel('flutter.baseflow.com/geolocator');
     var demandes = 0, arrets = 0;

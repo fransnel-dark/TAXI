@@ -27,7 +27,7 @@ class AlerteTelephone implements Alerte {
   Future<void> preparer() async {
     if (_pret || kIsWeb) return;
     _pret = true;
-    await _avis.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'), iOS: DarwinInitializationSettings()));
+    await _avis.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('ic_avis'), iOS: DarwinInitializationSettings()));
     if (_android) await _avis.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
   }
 
