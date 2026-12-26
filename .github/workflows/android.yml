@@ -62,15 +62,6 @@ jobs:
           script: python3 essais/android.py applis/chauffeur/build/app/outputs/flutter-apk/app-release.apk applis/passager/build/app/outputs/flutter-apk/app-release.apk
       - if: always()
         run: tail -20 serveur.log
-      - name: Vignettes dans le journal
-        if: always()
-        run: |
-          pip install -q pillow 2> /dev/null; python3 - <<'P'
-          import base64, glob, io
-          from PIL import Image
-          for f in sorted(glob.glob('essais/captures/android-*.png')):
-              i = Image.open(f).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=60); print('VIGNETTE', f.split('/')[-1], base64.b64encode(b.getvalue()).decode())
-          P
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: captures-android, path: essais/captures, retention-days: 7 }
