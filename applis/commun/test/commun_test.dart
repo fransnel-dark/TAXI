@@ -1,0 +1,68 @@
+import 'package:commun/commun.dart';
+import 'package:commun/essai.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('formats du Congo', () {
+    expect(francs(1100), '1\u00a0100\u00a0F');
+    expect(francs(-110), '−110\u00a0F');
+    expect(francs(1250000), '1\u00a0250\u00a0000\u00a0F');
+    expect(duree(20), 'moins d’une minute');
+    expect(duree(3900), '1 h 05');
+    expect(distance(5230), '5,2 km');
+    expect(telephone('+242066110001'), '06 611 00 01');
+    expect(heure('2026-12-26T23:30:00Z'), '00:30');
+  });
+
+  Future<Session> ouvrir(WidgetTester t, FauxServeur f) async {
+    SharedPreferences.setMockInitialValues({});
+    final s = f.session('passager');
+    await t.pumpWidget(Application(session: s, titre: '', accroche: 'Bonjour', accueil: const Scaffold(body: Text('dedans'))));
+    await t.runAsync(s.demarrer);
+    await t.pump();
+    addTearDown(s.direct.fermer);
+    return s;
+  }
+  Future<void> toucher(WidgetTester t, String texte) async {
+    await t.ensureVisible(find.text(texte));
+    await t.tap(find.text(texte));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+    await t.pump();
+  }
+
+  testWidgets('connexion par code, puis nom, puis session expirée', (t) async {
+    var nom = '';
+    final f = FauxServeur({'POST /auth/code': {'attente_s': 40, 'code_demo': '123456'}, 'GET /moi': (_) => {'id': 'u', 'nom': nom, 'telephone': '+242066000001', 'role': 'passager'},
+      'POST /auth/verifier': (Object? c) => (c! as Json)['code'] == '123456' ? {'jeton': 'j'} : const Refus('code_faux', 'Ce code n’est pas bon ou a expiré.'), 'PATCH /moi': (Object? c) => {'id': 'u', 'nom': nom = (c! as Json)['nom'] as String, 'telephone': '+242066000001', 'role': 'passager'}});
+    final s = await ouvrir(t, f);
+    await t.enterText(find.byType(TextField), '06 600 00 01');
+    await toucher(t, 'Recevoir le code');
+    expect(find.text('Démonstration : le code est 123456'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '000000');
+    await toucher(t, 'Entrer');
+    expect(find.text('Ce code n’est pas bon ou a expiré.'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '123456');
+    await toucher(t, 'Entrer');
+    expect(find.text('Comment vous appelez-vous ?'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Marie');
+    await toucher(t, 'Continuer');
+    expect(find.text('dedans'), findsOneWidget);
+    f.reponses['GET /missions'] = const Refus('session', 'Reconnectez-vous.', 401);
+    await t.runAsync(() async { try { await s.api.lire('/missions'); } on Refus catch (_) {} await Future<void>.delayed(const Duration(milliseconds: 20)); });
+    await t.pump();
+    expect(find.text('Votre numéro'), findsOneWidget);
+    await t.pump(const Duration(seconds: 45));
+  });
+
+  testWidgets('sans réseau au lancement, on peut réessayer', (t) async {
+    final f = FauxServeur({})..coupe = true;
+    await ouvrir(t, f);
+    expect(find.text('Impossible de joindre Nazoya'), findsOneWidget);
+    f.coupe = false;
+    await toucher(t, 'Réessayer');
+    expect(find.text('Votre numéro'), findsOneWidget);
+  });
+}

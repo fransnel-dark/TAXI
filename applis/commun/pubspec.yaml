@@ -1,0 +1,40 @@
+name: commun
+description: Code partagé des applications passager et chauffeur.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  geolocator: ^14.2.0
+  http: ^1.7.0
+  latlong2: ^0.10.1
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  web_socket_channel: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Lexend
+      fonts:
+        - asset: polices/Lexend-400.ttf
+        - asset: polices/Lexend-600.ttf
+          weight: 600
+        - asset: polices/Lexend-700.ttf
+          weight: 700
+    - family: Anybody
+      fonts:
+        - asset: polices/Anybody.ttf
+          weight: 800
