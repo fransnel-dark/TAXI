@@ -52,6 +52,8 @@ jobs:
           target: google_apis
           profile: pixel_5
           enable-hw-keyboard: true
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: python3 essais/android.py applis/chauffeur/build/app/outputs/flutter-apk/app-debug.apk applis/passager/build/app/outputs/flutter-apk/app-debug.apk

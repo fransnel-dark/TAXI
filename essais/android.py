@@ -24,12 +24,19 @@ lire = lambda n: (n.get('text', '') + ' ' + n.get('content-desc', '') + ' ' + n.
 def voir(motif, duree=30, classe=None):
     fin = time.time() + duree
     while time.time() < fin:
-        for n in noeuds():
+        vus = noeuds()
+        # Un émulateur lent affiche parfois « … ne répond pas » par-dessus l'appli : on attend, comme le ferait une personne.
+        if any(re.search("isn't responding|ne répond pas", lire(n)) for n in vus):
+            for n in vus:
+                if re.fullmatch('Wait|Attendre', lire(n)): appuyer(n)
+            continue
+        for n in vus:
             if re.search(motif, lire(n)) and (not classe or classe in n['class']): return n
         time.sleep(.5)
     photo('introuvable'); raise SystemExit(f'ÉCHEC : « {motif} » introuvable. Écran : {[lire(n) for n in noeuds() if lire(n)][:20]}')
-def toucher(motif, **k):
-    a, b, c, d = map(int, re.findall(r'\d+', voir(motif, **k)['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(.6)
+def appuyer(n):
+    a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(.6)
+def toucher(motif, **k): appuyer(voir(motif, **k))
 
 def api(jeton, chemin, corps=None, m=None):
     q = urllib.request.Request(H + chemin, None if corps is None else json.dumps(corps).encode(), {'content-type': 'application/json', **({'authorization': 'Bearer ' + jeton} if jeton else {})}, method=m or ('GET' if corps is None else 'POST'))
@@ -70,7 +77,7 @@ def annuler(m): api(CLIENT, f"/missions/{m['id']}/annuler", {'motif': 'Essai'});
 CHEF, CLIENT = jeton('06 000 00 01', 'console'), jeton('06 600 00 77', 'passager'); api(CLIENT, '/moi', {'nom': 'Essai'}, 'PATCH')
 api(CHEF, '/console/reglages', {'delai_offre': 60, 'duree_recherche': 300}, 'PUT')
 dire(f"Android {sh('getprop ro.build.version.release').strip()}, {sh('getprop ro.product.model').strip()}")
-sh('settings put secure show_ime_with_hard_keyboard 0')
+sh('settings put secure show_ime_with_hard_keyboard 0'); sh('settings put global hide_error_dialogs 1')
 for f in sys.argv[1:]: dire(f'{os.path.basename(f)} : ' + adb('install', '-r', '-t', f, ms=180).strip().split('\n')[-1])
 adb('emu', 'geo', 'fix', '11.8652', '-4.7880')
 
