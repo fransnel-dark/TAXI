@@ -29,6 +29,7 @@ function Console() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.mal ? 6000 : 3000); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { if (!alertes) return; const n = ouvertes.filter((a) => connues.current && !connues.current.has(a.id)); if (n.length) sonner(n.some((a) => a.type === 'sos')); connues.current = new Set(alertes.map((a) => a.id)); document.title = ouvertes.length ? `(${ouvertes.length}) Console Nazoya` : 'Console Nazoya'; }, [alertes]);
   useDirect((e) => { if (e.type === 'alerte') void revoir(); });
+  useEffect(() => { document.querySelector('nav [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [r.page, !config, !moi]);
   if (e1 || e2) return <main><Erreur e={(e1 ?? e2)!} refaire={recharger} /></main>;
   if (!config || !moi) return <main><Vide>Chargement…</Vide></main>;
   return <Contexte.Provider value={{ config, moi, dire: (t, mal) => setToast({ t, mal }) }}><div className="app">
