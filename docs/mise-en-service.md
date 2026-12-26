@@ -8,6 +8,7 @@ De la démonstration sur un ordinateur jusqu'aux premiers vrais clients. Les ét
 
 1. Installez [Docker Desktop](https://docs.docker.com/get-docker/). Sous Windows, tapez les commandes dans Git Bash ou WSL.
 2. Récupérez le projet : `git clone https://github.com/fransnel-dark/taxi.git && cd taxi`
+   Tant que le code n'est pas fusionné dans `main`, qui ne contient alors qu'un README, prenez la branche de travail : `git clone -b claude/friendly-cori-fwrry9 https://github.com/fransnel-dark/taxi.git && cd taxi`
 3. Sur GitHub, onglet **Actions**, ouvrez la dernière exécution verte de « Vérifier et construire », téléchargez **web** en bas de page et décompressez-le dans `web/`, pour obtenir `web/passager/` et `web/chauffeur/`.
 4. Lancez `infra/demo.sh`. Il construit tout, crée des comptes d'exemple et affiche les trois adresses.
 
@@ -137,7 +138,7 @@ Les essais automatiques jouent les applis dans un navigateur. Ils ne disent rien
 
 Sans carte, les applis montrent les repères sur un fond uni, et les distances sont estimées à vol d'oiseau avec une correction. Pour avoir les rues :
 
-1. Dans l'onglet Actions, lancez « Préparer la carte », puis téléchargez `carte-congo`. Vous pouvez aussi lancer `./carte.sh` sur une machine de 4 Go de mémoire.
+1. Dans l'onglet Actions, lancez « Préparer la carte » (le bouton apparaît une fois le code dans `main`), puis téléchargez `carte-congo`. Vous pouvez aussi lancer `./carte.sh` sur une machine de 4 Go de mémoire.
 2. Décompressez les fichiers dans `infra/carte/`.
 3. Dans `infra/.env`, activez les lignes `CARTE_URL` et `OSRM_URL`.
 4. `docker compose --profile carte up -d`
