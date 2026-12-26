@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Injectable, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Bd, doublon, lirePoint, pointSql } from './bd.js';
+import { CONFIG, type Config } from './config.js';
 import { ErreurMetier, Forme, introuvable } from './erreurs.js';
 import { Fichiers } from './fichiers.js';
 import { Missions } from './missions.js';
@@ -27,12 +28,13 @@ const formeMotif = z.object({ motif: z.string().trim().max(200).default('') });
 const formeSos = z.object({ point: z.object({ lat: z.number(), lon: z.number() }).nullish() });
 const formeRecharge = z.object({ operateur: z.enum(['mtn', 'airtel']), telephone: telephoneCongo, montant: z.number().int().min(100, 'Montant trop petit.').max(500_000, 'Montant trop grand.') });
 type Position = z.output<typeof formePosition>;
+const GRAND_MARCHE = { lat: -4.7868, lon: 11.8662 };
 
 @Injectable()
 export class Chauffeurs {
   private readonly dernieres = new Map<string, number>();
   private readonly tracees = new Map<string, number>();
-  constructor(private readonly bd: Bd, private readonly missions: Missions, private readonly direct: TempsReel) {
+  constructor(private readonly bd: Bd, private readonly missions: Missions, private readonly direct: TempsReel, @Inject(CONFIG) private readonly config: Config) {
     direct.surReception((s, m) => {
       if (s.application !== 'chauffeur' || m.type !== 'position') return;
       const p = formePosition.safeParse(m);
@@ -88,7 +90,12 @@ export class Chauffeurs {
     if (n) this.direct.versConsole({ type: 'profil' });
   }
 
-  async ligne(id: string, en: boolean, p?: Position | null) {
+  /** En démonstration, un testeur éloigné conduit depuis le Grand Marché de Pointe-Noire : sinon aucune course ne lui parviendrait. */
+  private situer(p: Position): Position {
+    return this.config.demo && Math.hypot(p.lat - GRAND_MARCHE.lat, p.lon - GRAND_MARCHE.lon) > .4 ? GRAND_MARCHE : p;
+  }
+
+  async ligne(id: string, en: boolean, recue?: Position | null) {
     if (!en) {
       await this.bd.exec('update chauffeurs set en_ligne = false where utilisateur_id = $1', id);
       const o = await this.bd.un<{ id: string }>(`select id from offres where chauffeur_id = $1 and reponse = 'attente'`, id);
@@ -100,11 +107,13 @@ export class Chauffeurs {
     if (c.statut !== 'valide') throw new ErreurMetier('dossier', 'Votre dossier doit d’abord être validé.');
     if (c.expiree) throw new ErreurMetier('piece_expiree', c.expiree === 'permis' ? 'Votre permis a expiré. Passez au bureau.' : 'Un de vos documents a expiré. Passez au bureau.');
     if (c.solde <= 0) throw new ErreurMetier('solde', 'Votre solde est vide. Rechargez pour recevoir des courses.');
-    if (!p) throw new ErreurMetier('position', 'Activez la localisation du téléphone pour recevoir des courses.', 400);
+    if (!recue) throw new ErreurMetier('position', 'Activez la localisation du téléphone pour recevoir des courses.', 400);
+    const p = this.situer(recue);
     await this.bd.exec(`update chauffeurs set en_ligne = true, libre_depuis = now(), point = ${pointSql(2)}, cap = $4, position_le = now() where utilisateur_id = $1`, id, p.lon, p.lat, p.cap ?? null);
   }
 
-  async position(id: string, p: Position) {
+  async position(id: string, recue: Position) {
+    const p = this.situer(recue);
     const t = Date.now();
     if (t - (this.dernieres.get(id) ?? 0) < 1500) return;
     this.dernieres.set(id, t);

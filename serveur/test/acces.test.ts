@@ -132,3 +132,11 @@ test('recherche de lieux : accents oubliés et fautes de frappe', async () => {
   assert.ok((await noms('aeroport'))[0].startsWith('Aéroport')); assert.deepEqual(await noms(`'; drop table missions; --`), []);
   assert.equal((await b.ok(jeton, 'GET', `/reperes?lat=${LUMUMBA.lat}&lon=${LUMUMBA.lon}`))[0].distance_m < 50, true);
 });
+
+test('démonstration : page d’accueil, et un testeur éloigné conduit depuis Pointe-Noire', async () => {
+  const page = await (await fetch(`${b.base}/`)).text();
+  assert.match(page, /Essayer Nazoya/); assert.equal(page.includes('.apk'), false, 'pas de lien mort sans APK_URL');
+  const c = await b.chauffeur(admin, { lat: 48.85, lon: 2.35 });
+  const vu = (await b.ok(admin.jeton, 'GET', '/console/carte')).chauffeurs.find((x: any) => x.id === c.id);
+  assert.ok(Math.abs(vu.point.lat + 4.7868) < 1e-4 && Math.abs(vu.point.lon - 11.8662) < 1e-4);
+});

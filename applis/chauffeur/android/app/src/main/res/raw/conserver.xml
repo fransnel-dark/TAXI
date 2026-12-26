@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'APK optimisé jette les fichiers dont il ne voit pas l'usage. Ceux-ci sont demandés par leur nom depuis Dart : sans eux, plus de sonnerie. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/klaxon,@drawable/ic_avis"/>

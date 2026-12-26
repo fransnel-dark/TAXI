@@ -8,12 +8,16 @@ import 'package:http/http.dart' as http;
 const nomMarque = 'Nazoya';
 
 /// Adresse du serveur : `flutter build apk --dart-define=URL_SERVEUR=https://…`
-/// Sur le web, c'est l'adresse de la page. En essai Android, celle de l'ordinateur vu de l'émulateur.
+/// Sur le web, c'est l'adresse de la page. En mise au point, celle de l'ordinateur vu de l'émulateur.
+/// Vide dans un APK construit sans adresse : l'appli la demande alors (voir serveur_essai.dart).
 String get urlServeur {
   const u = String.fromEnvironment('URL_SERVEUR');
   if (u.isNotEmpty) return u;
-  return kIsWeb ? Uri.base.origin : 'http://10.0.2.2:3000';
+  return kIsWeb ? Uri.base.origin : kDebugMode ? 'http://10.0.2.2:3000' : '';
 }
+
+/// Vrai quand essais/android.py pilote l'APK optimisé : l'arbre d'accessibilité est construit d'office, et le journal parle.
+const enEssai = kDebugMode || bool.fromEnvironment('ESSAI_AUTO');
 
 /// Erreur prévue. Le message vient du serveur et s'affiche tel quel.
 class Refus implements Exception {
@@ -30,7 +34,7 @@ typedef Json = Map<String, dynamic>;
 class Api {
   Api({http.Client? client, String? base}) : _http = client ?? http.Client(), base = base ?? urlServeur;
   final http.Client _http;
-  final String base;
+  String base;
   String? jeton;
   void Function()? surExpiration, surCoupure;
 

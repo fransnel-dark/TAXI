@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:commun/commun.dart';
 import 'package:commun/essai.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,5 +112,37 @@ void main() {
     f.coupe = false;
     await toucher(t, 'Réessayer');
     expect(find.text('Votre numéro'), findsOneWidget);
+  });
+
+  test('adresse d’essai : lue telle qu’on la tape', () {
+    for (final a in ['nazoya-essai.onrender.com', ' https://nazoya-essai.onrender.com/passager/ ', 'HTTP://nazoya-essai.onrender.com']) {
+      expect(ServeurEssai.lire(a), 'https://nazoya-essai.onrender.com');
+    }
+    expect(ServeurEssai.lire('192.168.1.20:8080'), 'http://192.168.1.20:8080');
+    for (final a in ['', 'nazoya', 'deux mots.com', 'https://']) {
+      expect(ServeurEssai.lire(a), isNull);
+    }
+  });
+
+  testWidgets('APK d’essai : le serveur endormi se réveille, puis son adresse est retenue', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final f = FauxServeur({}), s = f.session('passager')..api.base = '';
+    var demandes = 0;
+    final sante = MockClient((r) async => http.Response('', r.url.toString() == 'https://essai.onrender.com/api/sante' && ++demandes > 1 ? 200 : 503));
+    Widget appli() => Portee(session: s, child: MaterialApp(key: UniqueKey(), home: ServeurEssai(session: s, client: sante, enfant: const Text('dedans'))));
+    await t.pumpWidget(appli());
+    await t.enterText(find.byType(TextField), 'essai');
+    await toucher(t, 'Continuer');
+    expect(find.textContaining('Écrivez l’adresse reçue'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'essai.onrender.com');
+    await toucher(t, 'Continuer');
+    expect(find.textContaining('se réveille'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    await t.pumpAndSettle();
+    expect(find.text('dedans'), findsOneWidget);
+    expect((s.api.base, demandes), ('https://essai.onrender.com', 2));
+    await t.pumpWidget(appli());
+    await t.pumpAndSettle();
+    expect(find.text('dedans'), findsOneWidget, reason: 'au lancement suivant, rien à retaper');
   });
 }

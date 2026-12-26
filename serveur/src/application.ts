@@ -21,6 +21,7 @@ import { PassagersApi } from './passagers.js';
 import { Reglages } from './reglages.js';
 import { Repartition } from './repartition.js';
 import { Gardien } from './securite.js';
+import { pageDemo } from './accueil-demo.js';
 import { PAGE_SUIVI } from './suivi.js';
 import { TempsReel } from './temps-reel.js';
 
@@ -69,7 +70,7 @@ export async function creer(config: Config, journal: false | undefined = undefin
     http.use(`/${nom}`, express.static(dossier, { setHeaders: (r, f) => r.setHeader('cache-control', /assets\/.*-[\w-]{8}\./.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache') }));
     http.get(new RegExp(`^/${nom}(/.*)?$`), (_q, r) => r.sendFile(join(dossier, 'index.html')));
   }
-  http.get('/', (_q, r) => r.redirect('/passager/'));
+  http.get('/', (_q, r) => { if (config.demo) r.type('html').send(pageDemo(config.APK_URL)); else r.redirect('/passager/'); });
   await app.init();
   app.get(TempsReel).attacher(app.getHttpServer());
   return app;

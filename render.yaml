@@ -1,0 +1,31 @@
+# Serveur d'essai gratuit chez Render : tout est fictif, aucune vraie clé. Mode d'emploi : docs/essai.md.
+# La base gratuite est effacée par Render au bout de 30 jours : pour un vrai service, voir docs/mise-en-service.md.
+services:
+  - type: web
+    name: nazoya-essai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/essai/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/sante
+    autoDeployTrigger: "off"
+    envVars:
+      - key: MODE
+        value: demo
+      - key: CODES_SANS_LIMITE
+        value: "oui"
+      - key: APK_URL
+        value: https://github.com/fransnel-dark/taxi/releases/download/essai
+      - key: SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nazoya-essai-base
+          property: connectionString
+databases:
+  - name: nazoya-essai-base
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []

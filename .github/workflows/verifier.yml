@@ -70,10 +70,14 @@ jobs:
             echo "$CLE" | base64 -d > applis/${{ matrix.appli }}/android/cle.jks
             echo "$PROPRIETES" > applis/${{ matrix.appli }}/android/cle.properties
           fi
+      # Sans clé enregistrée, la clé d'essai est gardée d'une fois sur l'autre : une nouvelle version s'installe par-dessus l'ancienne.
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: 'cle-essai-${{ matrix.appli }}' }
       # URL_SERVEUR : variable du dépôt (Settings, Secrets and variables, Actions, Variables), par exemple https://taxi.exemple.cg
+      # Sans elle, l'appli demande l'adresse du serveur au premier lancement.
       - name: APK pour les téléphones
         working-directory: applis/${{ matrix.appli }}
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }} --dart-define=URL_SERVEUR=${{ vars.URL_SERVEUR || 'https://exemple.invalid' }}
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number ${{ github.run_number }} --dart-define=URL_SERVEUR=${{ vars.URL_SERVEUR }}
       - uses: actions/upload-artifact@v5
         with: { name: 'apk-${{ matrix.appli }}', path: 'applis/${{ matrix.appli }}/build/app/outputs/flutter-apk/app-release.apk', retention-days: 30 }
 
@@ -107,6 +111,26 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: captures, path: essais/captures, retention-days: 7 }
+
+  # À télécharger sans compte GitHub : les deux APK, et les versions web pour le serveur d'essai (infra/essai).
+  essai:
+    if: github.event_name == 'push'
+    needs: [serveur, applis, android, essais]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { path: recu }
+      - run: |
+          mkdir sortie
+          for a in passager chauffeur; do cp recu/apk-$a/app-release.apk sortie/Nazoya-$a.apk; done
+          tar czf sortie/web.tar.gz -C recu/web .
+          echo "Applications Android d'essai et versions web, fabriquées depuis ${GITHUB_SHA::7}. Tout est fictif : aucun vrai taxi, aucun argent. Mode d'emploi : docs/essai.md." > notes.txt
+          gh release view essai > /dev/null 2>&1 || gh release create essai --prerelease --target "$GITHUB_SHA" --title "Version d'essai" --notes-file notes.txt
+          gh release edit essai --notes-file notes.txt
+          gh release upload essai sortie/* --clobber
 
   # L'image installée sur le serveur par docker compose. Seulement depuis la branche principale, une fois tout vert.
   image:

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'connexion.dart';
+import 'serveur_essai.dart';
 import 'session.dart';
 import 'style.dart';
 
@@ -11,9 +12,9 @@ import 'style.dart';
 void lancer({required Session session, required String titre, required String accroche, required Widget Function() accueil, bool demanderNom = true}) {
   WidgetsFlutterBinding.ensureInitialized();
   // Dans un navigateur, les lecteurs d'écran ne voient que l'arbre d'accessibilité. Les essais sur Android s'en servent aussi.
-  if (kIsWeb || kDebugMode) SemanticsBinding.instance.ensureSemantics();
+  if (kIsWeb || enEssai) SemanticsBinding.instance.ensureSemantics();
   runApp(Application(session: session, titre: titre, accroche: accroche, accueil: accueil(), demanderNom: demanderNom));
-  session.demarrer();
+  if (session.api.base.isNotEmpty) session.demarrer();
 }
 
 class Application extends StatefulWidget {
@@ -29,6 +30,9 @@ class Application extends StatefulWidget {
 class _ApplicationState extends State<Application> {
   final _nav = GlobalKey<NavigatorState>();
   late bool _connectee = widget.session.connectee;
+
+  late final bool _sansServeur = widget.session.api.base.isEmpty;
+  late final Widget _porte = Porte(accroche: widget.accroche, demanderNom: widget.demanderNom, enfant: widget.accueil);
 
   @override
   void initState() {
@@ -49,5 +53,5 @@ class _ApplicationState extends State<Application> {
   @override
   Widget build(BuildContext context) => Portee(session: widget.session, child: MaterialApp(
     navigatorKey: _nav, title: '$nomMarque ${widget.titre}'.trim(), theme: themeNazoya(), locale: const Locale('fr'), supportedLocales: const [Locale('fr')], localizationsDelegates: GlobalMaterialLocalizations.delegates, debugShowCheckedModeBanner: false,
-    home: Porte(accroche: widget.accroche, demanderNom: widget.demanderNom, enfant: widget.accueil)));
+    home: _sansServeur ? ServeurEssai(session: widget.session, enfant: _porte) : _porte));
 }

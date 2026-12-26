@@ -16,6 +16,8 @@ const schema = z.object({
   CODES_SANS_LIMITE: z.enum(['oui', 'non']).default('non'),
   LIMITE_CODES_IP: z.coerce.number().int().default(400),
   ORIGINES: z.string().default(''),
+  // En démonstration : dossier public où télécharger les APK d'essai.
+  APK_URL: z.union([z.literal(''), z.url({ protocol: /^https$/ })]).default(''),
   OSRM_URL: texte,
   CARTE_URL: texte,
   WHATSAPP_JETON: texte,

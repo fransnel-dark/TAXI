@@ -40,7 +40,10 @@ jobs:
           node --env-file=.env.demo dist/src/demo.js
           nohup node --env-file=.env.demo dist/src/main.js > ../serveur.log 2>&1 &
       - name: Applis d'essai
-        run: for a in chauffeur passager; do (cd applis/$a && flutter build apk --debug --target-platform android-x64) || exit 1; done
+        # L'APK optimisé, comme sur les vrais téléphones : la mise au point cache les fichiers supprimés à tort.
+        run: |
+          (cd applis/chauffeur && flutter build apk --release --target-platform android-x64 --dart-define=ESSAI_AUTO=true --dart-define=URL_SERVEUR=http://10.0.2.2:3000)
+          (cd applis/passager && flutter build apk --release --target-platform android-x64 --dart-define=ESSAI_AUTO=true)
       - name: Accélération de l'émulateur
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -56,7 +59,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 essais/android.py applis/chauffeur/build/app/outputs/flutter-apk/app-debug.apk applis/passager/build/app/outputs/flutter-apk/app-debug.apk
+          script: python3 essais/android.py applis/chauffeur/build/app/outputs/flutter-apk/app-release.apk applis/passager/build/app/outputs/flutter-apk/app-release.apk
       - if: always()
         run: tail -20 serveur.log
       - name: Vignettes dans le journal

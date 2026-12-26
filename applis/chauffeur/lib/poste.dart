@@ -178,7 +178,7 @@ class Poste extends ChangeNotifier with WidgetsBindingObserver {
     _suivreGps();
     if (DateTime.now().difference(_dernierPoint).inSeconds < 18) return;
     if (_point != null && !_gpsEteint) _transmettre(_point!);
-    if (kDebugMode) debugPrint('présence : liaison ${session.direct.connecte.value}, GPS muet depuis ${DateTime.now().difference(_dernierPoint).inSeconds} s');
+    if (enEssai) debugPrint('présence : liaison ${session.direct.connecte.value}, GPS muet depuis ${DateTime.now().difference(_dernierPoint).inSeconds} s');
     try {
       _recevoir(await maPosition());
     } catch (_) {/* sans nouvelles, le serveur cesse de proposer des courses à ce chauffeur */}

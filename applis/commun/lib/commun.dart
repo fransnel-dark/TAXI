@@ -6,6 +6,7 @@ export 'src/formats.dart';
 export 'src/lancement.dart';
 export 'src/lieux.dart';
 export 'src/position.dart';
+export 'src/serveur_essai.dart';
 export 'src/session.dart';
 export 'src/style.dart';
 export 'src/voix.dart';

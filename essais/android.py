@@ -1,7 +1,7 @@
 """Essai sur un vrai Android (émulateur ou téléphone branché en USB), contre le serveur de démonstration de cet ordinateur.
 
 Question posée : la course sonne-t-elle quand l'écran est éteint et qu'Android est en veille profonde ?
-Usage : python3 essais/android.py chauffeur.apk [passager.apk]     (APK « debug », serveur sur le port 3000)
+Usage : python3 essais/android.py chauffeur.apk [passager.apk]     (APK construits avec ESSAI_AUTO=true, serveur sur le port 3000 ; voir .github/workflows/android.yml)
 """
 import json, os, re, subprocess, sys, time, urllib.request, xml.etree.ElementTree as ET
 
@@ -115,7 +115,8 @@ dormir(True); time.sleep(45); coulisses(); m = commander_et_ecouter('4. appli re
 
 if len(sys.argv) > 2:
     P = 'cg.nazoya.passager'; sh(f'am force-stop {APPLI}'); sh(f'pm grant {P} android.permission.ACCESS_FINE_LOCATION'); sh(f'am start -n {P}/.MainActivity')
-    connecter('066000078'); voir('Comment vous appelez-vous|Où allez-vous'); photo('passager'); dire('appli passager : connexion faite'); bilan.append(('appli passager', True, 0))
+    # Comme l'APK d'essai distribué : il ne connaît pas son serveur et demande l'adresse.
+    voir('Version d’essai', 90); toucher('.*', classe='EditText'); sh('input text 10.0.2.2:3000'); toucher('^Continuer$'); connecter('066000078'); voir('Comment vous appelez-vous|Où allez-vous'); photo('passager'); dire('appli passager : connexion faite'); bilan.append(('appli passager', True, 0))
 
 print('\nBILAN'); [print(('  oui  ' if ok else '  NON  ') + n + (f'  ({s:.1f} s)' if s and ok else '')) for n, ok, s in bilan]
 sys.exit(0 if all(ok for _, ok, _ in bilan) else 1)
