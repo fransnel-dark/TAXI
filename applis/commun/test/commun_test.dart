@@ -63,10 +63,12 @@ void main() {
     var nom = '';
     final f = FauxServeur({'POST /auth/code': {'attente_s': 40, 'code_demo': '123456'}, 'GET /moi': (_) => {'id': 'u', 'nom': nom, 'telephone': '+242066000001', 'role': 'passager'},
       'POST /auth/verifier': (Object? c) => (c! as Json)['code'] == '123456' ? {'jeton': 'j'} : const Refus('code_faux', 'Ce code n’est pas bon ou a expiré.'), 'PATCH /moi': (Object? c) => {'id': 'u', 'nom': nom = (c! as Json)['nom'] as String, 'telephone': '+242066000001', 'role': 'passager'}});
-    final s = await ouvrir(t, f);
+    final s = await ouvrir(t, f), lecteur = t.ensureSemantics();
+    expect(find.semantics.byLabel('Votre numéro'), findsOne);
     await t.enterText(find.byType(TextField), '06 600 00 01');
     await toucher(t, 'Recevoir le code');
-    expect(find.text('Démonstration : le code est 123456'), findsOneWidget);
+    expect(find.semantics.byLabel('Démonstration : le code est 123456'), findsOne);
+    lecteur.dispose();
     await t.enterText(find.byType(TextField), '000000');
     await toucher(t, 'Entrer');
     expect(find.text('Ce code n’est pas bon ou a expiré.'), findsOneWidget);

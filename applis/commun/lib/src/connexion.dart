@@ -85,15 +85,18 @@ class _EcranConnexionState extends State<EcranConnexion> {
     Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 488), child: Padding(padding: const EdgeInsets.fromLTRB(24, 26, 24, 28), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _envoye ? _partieCode(context) : _partieNumero(context))))),
   ]));
 
+  /// Un élément à part pour les lecteurs d'écran : sinon le titre est fondu dans l'étiquette du champ qui suit.
+  Widget _titre(BuildContext c, String t) => Semantics(container: true, header: true, child: Text(t, style: textes(c).titleLarge));
+
   List<Widget> _partieNumero(BuildContext c) => [
-    Text('Votre numéro', style: textes(c).titleLarge), const SizedBox(height: 14),
+    _titre(c, 'Votre numéro'), const SizedBox(height: 14),
     TextField(controller: _tel, keyboardType: TextInputType.phone, autofillHints: const [AutofillHints.telephoneNumber], style: textes(c).titleLarge, decoration: InputDecoration(labelText: 'Téléphone', hintText: '06 400 00 00', helperText: 'Vous recevrez un code par WhatsApp ou par SMS.', errorText: _faute), onSubmitted: (_) => _demander()),
     const SizedBox(height: 18), Bouton('Recevoir le code', faire: _demander),
   ];
 
   List<Widget> _partieCode(BuildContext c) => [
-    Text('Entrez le code reçu', style: textes(c).titleLarge), const SizedBox(height: 4), Text('Envoyé au ${_tel.text}'),
-    if (_demo != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Démonstration : le code est $_demo', style: const TextStyle(color: Teintes.bleu, fontWeight: FontWeight.w600))),
+    _titre(c, 'Entrez le code reçu'), const SizedBox(height: 4), Semantics(container: true, child: Text('Envoyé au ${_tel.text}')),
+    if (_demo != null) Padding(padding: const EdgeInsets.only(top: 6), child: Semantics(container: true, child: Text('Démonstration : le code est $_demo', style: const TextStyle(color: Teintes.bleu, fontWeight: FontWeight.w600)))),
     const SizedBox(height: 14),
     TextField(controller: _code, autofocus: true, keyboardType: TextInputType.number, autofillHints: const [AutofillHints.oneTimeCode], maxLength: 6, inputFormatters: [FilteringTextInputFormatter.digitsOnly], style: textes(c).headlineMedium!.copyWith(letterSpacing: 6), decoration: InputDecoration(labelText: 'Code à 6 chiffres', counterText: '', errorText: _faute), onSubmitted: (_) => _verifier()),
     const SizedBox(height: 18), Bouton('Entrer', faire: _verifier), const SizedBox(height: 6),

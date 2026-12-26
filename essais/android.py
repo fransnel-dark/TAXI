@@ -17,7 +17,7 @@ sh = lambda c: adb('shell', c)
 def photo(n): open(f'{D}android-{n}.png', 'wb').write(adb('exec-out', 'screencap', '-p', brut=True))
 
 def noeuds():
-    sh('uiautomator dump /sdcard/v.xml')
+    sh('rm -f /sdcard/v.xml; uiautomator dump /sdcard/v.xml')
     try: return [n.attrib for n in ET.fromstring(adb('exec-out', 'cat', '/sdcard/v.xml', brut=True)).iter('node')]
     except ET.ParseError: return []
 lire = lambda n: (n.get('text', '') + ' ' + n.get('content-desc', '') + ' ' + n.get('hint', '')).strip()
@@ -33,7 +33,7 @@ def voir(motif, duree=30, classe=None):
         for n in vus:
             if re.search(motif, lire(n)) and (not classe or classe in n['class']): return n
         time.sleep(.5)
-    photo('introuvable'); raise SystemExit(f'ÉCHEC : « {motif} » introuvable. Écran : {[lire(n) for n in noeuds() if lire(n)][:20]}')
+    photo('introuvable'); raise SystemExit(f'ÉCHEC : « {motif} » introuvable. Écran : {[(n["class"].split(".")[-1], lire(n)) for n in noeuds() if lire(n) or "Edit" in n["class"]][:25]}\n' + sh('logcat -d -t 40 flutter:V *:E')[-2500:])
 def appuyer(n):
     a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh(f'input tap {(a + c) // 2} {(b + d) // 2}'); time.sleep(.6)
 def toucher(motif, **k): appuyer(voir(motif, **k))
@@ -59,20 +59,27 @@ def dormir(profond):
 def reveiller():
     sh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent 224'); sh('wm dismiss-keyguard'); time.sleep(1.5)
 
-def commander_et_ecouter(nom):
-    """Commande une course ; renvoie le temps mis par le téléphone pour sonner."""
-    depart, arrivee = {'nom': 'Rond-point Lumumba', 'lat': -4.7876967, 'lon': 11.8650165}, {'nom': 'Aéroport Agostinho-Neto', 'lat': -4.8157476, 'lon': 11.8853861}
-    devis = api(CLIENT, '/devis', {'depart': depart, 'arrivee': arrivee}); t = time.time()
-    m = api(CLIENT, '/missions', {'devis_id': devis['id'], 'cle': f'essai-android-{time.time_ns()}'})
-    while time.time() - t < 40:
-        n = sh('dumpsys notification --noredact')
-        actives = n[:n.find('Notification attention state')] if 'Notification attention state' in n else n
-        if re.search(rf'NotificationRecord\([^\n]*pkg={re.escape(APPLI)}[^\n]*channel=offres', actives) or re.search(rf'pkg={re.escape(APPLI)}[^\n]*id=1 ', actives):
-            s = time.time() - t; dire(f'{nom} : LE TÉLÉPHONE SONNE après {s:.1f} s'); bilan.append((nom, True, s)); return m
+def sonne(): return f'|{APPLI}|1|' in sh('cmd notification list')
+def attendre(f, duree):
+    t = time.time()
+    while time.time() - t < duree:
+        if f(): return time.time() - t
         time.sleep(.4)
-    photo('muet'); print(sh('logcat -d -t 80 flutter:V *:E')[-3500:]); etat = api(CLIENT, f"/missions/{m['id']}")['etat']
-    dire(f'{nom} : MUET. Course : {etat}'); bilan.append((nom, False, 40)); return m
-def annuler(m): api(CLIENT, f"/missions/{m['id']}/annuler", {'motif': 'Essai'}); time.sleep(2)
+def commander_et_ecouter(nom):
+    """Commande une course et mesure le temps mis par le téléphone pour sonner."""
+    assert not sonne(), 'une ancienne alerte est encore affichée'
+    depart, arrivee = {'nom': 'Rond-point Lumumba', 'lat': -4.7876967, 'lon': 11.8650165}, {'nom': 'Aéroport Agostinho-Neto', 'lat': -4.8157476, 'lon': 11.8853861}
+    devis = api(CLIENT, '/devis', {'depart': depart, 'arrivee': arrivee})
+    m = api(CLIENT, '/missions', {'devis_id': devis['id'], 'cle': f'essai-android-{time.time_ns()}'}); s = attendre(sonne, 40)
+    bilan.append((nom, s is not None, s or 0))
+    if s is not None:
+        f = re.search(rf'NotificationRecord\([^\n]*pkg={re.escape(APPLI)}[^\n]*channel=offres[^\n]*', sh('dumpsys notification --noredact')); joue = re.findall(r'[^\n]*USAGE_NOTIFICATION[^\n]*state:started[^\n]*|[^\n]*state:started[^\n]*USAGE_NOTIFICATION[^\n]*', sh('dumpsys audio'))
+        dire(f"{nom} : LE TÉLÉPHONE SONNE après {s:.1f} s ; importance {re.search(r'importance=(\d)', f[0])[1] if f else '?'} sur 5, son en cours : {'oui' if joue else 'non vu'}")
+    else:
+        photo('muet'); dire(f"{nom} : MUET. Course : {api(CLIENT, '/missions/' + m['id'])['etat']}, position : {position()}"); print(sh('logcat -d -t 80 flutter:V *:E')[-3000:])
+    return m
+def annuler(m):
+    api(CLIENT, f"/missions/{m['id']}/annuler", {'motif': 'Essai'}); s = attendre(lambda: not sonne(), 20); bilan.append(('   se tait quand le client annule', s is not None, s or 0))
 
 CHEF, CLIENT = jeton('06 000 00 01', 'console'), jeton('06 600 00 77', 'passager'); api(CLIENT, '/moi', {'nom': 'Essai'}, 'PATCH')
 api(CHEF, '/console/reglages', {'delai_offre': 60, 'duree_recherche': 300}, 'PUT')
@@ -80,10 +87,6 @@ dire(f"Android {sh('getprop ro.build.version.release').strip()}, {sh('getprop ro
 sh('settings put secure show_ime_with_hard_keyboard 0'); sh('settings put global hide_error_dialogs 1')
 for f in sys.argv[1:]: dire(f'{os.path.basename(f)} : ' + adb('install', '-r', '-t', f, ms=180).strip().split('\n')[-1])
 adb('emu', 'geo', 'fix', '11.8652', '-4.7880')
-
-if len(sys.argv) > 2:
-    P = 'cg.nazoya.passager'; sh(f'pm grant {P} android.permission.ACCESS_FINE_LOCATION'); sh(f'am start -n {P}/.MainActivity')
-    connecter('066000078'); voir('Comment vous appelez-vous|Où allez-vous'); photo('passager'); dire('appli passager : connexion faite')
 
 for p in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'): sh(f'pm grant {APPLI} android.permission.{p}')
 sh(f'am start -n {APPLI}/.MainActivity'); connecter('050000011')
@@ -98,6 +101,10 @@ reveiller(); sh(f'am start -n {APPLI}/.MainActivity'); voir('Course pour vous', 
 e = api(CLIENT, f"/missions/{m['id']}")['etat']; bilan.append(('course acceptée', e == 'acceptee', 0)); annuler(m)
 sh(f'am force-stop {APPLI}'); sh(f'am start -n {APPLI}/.MainActivity'); voir('Vous êtes en ligne', 60); time.sleep(6)
 dormir(True); time.sleep(10); m = commander_et_ecouter('4. appli relancée, puis écran éteint'); annuler(m); reveiller()
+
+if len(sys.argv) > 2:
+    P = 'cg.nazoya.passager'; sh(f'am force-stop {APPLI}'); sh(f'pm grant {P} android.permission.ACCESS_FINE_LOCATION'); sh(f'am start -n {P}/.MainActivity')
+    connecter('066000078'); voir('Comment vous appelez-vous|Où allez-vous'); photo('passager'); dire('appli passager : connexion faite'); bilan.append(('appli passager', True, 0))
 
 print('\nBILAN'); [print(('  oui  ' if ok else '  NON  ') + n + (f'  ({s:.1f} s)' if s and ok else '')) for n, ok, s in bilan]
 sys.exit(0 if all(ok for _, ok, _ in bilan) else 1)
