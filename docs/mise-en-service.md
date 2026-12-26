@@ -105,7 +105,7 @@ Sans pawaPay, tout marche quand même : le chauffeur dépose l'argent au bureau,
 
 GitHub fabrique les deux APK à chaque envoi de code (onglet **Actions**, « Vérifier et construire », en bas de page).
 
-1. Dans le dépôt, **Settings → Secrets and variables → Actions → Variables**, créez `URL_SERVEUR` = `https://VOTRE_DOMAINE`. Sans elle, les APK n'ont pas de serveur à appeler.
+1. Dans le dépôt, **Settings → Secrets and variables → Actions → Variables**, créez `URL_SERVEUR` = `https://VOTRE_DOMAINE`. Sans elle, l'appli demande l'adresse du serveur au premier lancement : bien pour un essai, pas pour le public.
 2. Créez **une seule fois** la clé de signature, et gardez-en deux copies hors de l'ordinateur. Si elle est perdue, l'application ne pourra plus être mise à jour chez ceux qui l'ont installée à la main.
 
 ```bash

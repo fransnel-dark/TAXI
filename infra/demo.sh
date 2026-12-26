@@ -8,7 +8,7 @@ F=.env.local; PORT=${PORT:-8080}
 C=(docker compose -p nazoya-demo --env-file $F)
 alea() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 if [ ! -f $F ]; then
-  printf 'FICHIER_ENV=%s\nIMAGE=nazoya-demo\nMODE=demo\nCODES_SANS_LIMITE=oui\nDOMAINE=http://localhost\nURL_PUBLIQUE=http://localhost:%s\nPORT_HTTP=%s\nPORT_HTTPS=%s\nMOT_DE_PASSE_BASE=%s\nSECRET=%s\n' \
+  printf 'FICHIER_ENV=%s\nIMAGE=nazoya-demo\nMODE=demo\nCODES_SANS_LIMITE=oui\nDOMAINE=:80\nURL_PUBLIQUE=http://localhost:%s\nPORT_HTTP=%s\nPORT_HTTPS=%s\nMOT_DE_PASSE_BASE=%s\nSECRET=%s\n' \
     $F "$PORT" "$PORT" "$((PORT + 363))" "$(alea)" "$(alea)" > $F
 fi
 case "${1:-}" in

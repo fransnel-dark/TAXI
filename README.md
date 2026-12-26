@@ -10,6 +10,7 @@ Commande de taxi et livraison de colis pour le Congo-Brazzaville. Nom de travail
 | [`essais/`](essais) | Parcours complets joués dans un navigateur |
 | [`infra/`](infra) | Installation sur un serveur, sauvegarde, restauration, carte |
 | [`docs/architecture.md`](docs/architecture.md) | Comment le système fonctionne, et pourquoi |
+| [`docs/essai.md`](docs/essai.md) | L'essayer sur de vrais téléphones, gratuitement |
 | [`docs/mise-en-service.md`](docs/mise-en-service.md) | Lancer la démonstration, installer, ouvrir au public |
 | [`prototype/`](prototype/index.html) | Maquette cliquable du départ |
 

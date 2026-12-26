@@ -167,10 +167,10 @@ WebSocket sur `/temps-reel` : le premier message porte le jeton. Le serveur envo
 
 | Où | Quoi |
 | --- | --- |
-| `serveur/test` | 39 tests, la plupart sur une vraie base : transitions interdites, double acceptation, commission unique, recharge notifiée deux fois, droits d'accès |
-| `applis/*/test` | 20 tests des écrans, dont la reconnexion après une coupure silencieuse et le taxi garé dont le GPS se tait |
+| `serveur/test` | 40 tests, la plupart sur une vraie base : transitions interdites, double acceptation, commission unique, recharge notifiée deux fois, droits d'accès |
+| `applis/*/test` | 22 tests des écrans, dont la reconnexion après une coupure silencieuse et le taxi garé dont le GPS se tait |
 | `essais` | 4 parcours dans un vrai navigateur, applis et serveur ensemble : course, colis, coupures de réseau avec SOS et annulation, inscription d'un chauffeur jusqu'à sa validation |
-| `essais/android.py` | Les deux applis installées sur un Android 14 émulé. La course doit sonner quand le chauffeur quitte l'appli, écran éteint, en veille profonde et après une relance de l'appli |
+| `essais/android.py` | Les APK optimisés, comme ceux des vrais téléphones, installés sur un Android 14 émulé. La course doit sonner quand le chauffeur quitte l'appli, écran éteint, en veille profonde et après une relance de l'appli |
 
 GitHub les rejoue quand le code concerné change et fabrique les APK. **Non couvert :** les économiseurs de batterie propres à Tecno, Infinix, itel et Samsung, qui peuvent arrêter une application malgré les règles d'Android, WhatsApp, Twilio et pawaPay avec de vrais comptes, et la tenue sous une forte charge.
 
