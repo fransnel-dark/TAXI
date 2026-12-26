@@ -30,8 +30,8 @@ export class Comptes {
       await t.un('select pg_advisory_xact_lock(hashtext($1))', telephone);
       const r = (await t.un<{ n: number; recent: boolean }>(`select count(*)::int as n, coalesce(bool_or(cree_le > now() - interval '40 seconds'), false) as recent
         from codes_connexion where telephone = $1 and cree_le > now() - interval '1 hour'`, telephone))!;
-      if (r.recent) throw new ErreurMetier('patience', 'Un code vient de partir. Attendez 40 secondes avant d’en redemander un.', 429);
-      if (r.n >= 6) throw new ErreurMetier('trop', 'Trop de codes demandés pour ce numéro. Réessayez dans une heure.', 429);
+      if (r.recent && !this.config.codesSansLimite) throw new ErreurMetier('patience', 'Un code vient de partir. Attendez 40 secondes avant d’en redemander un.', 429);
+      if (r.n >= 6 && !this.config.codesSansLimite) throw new ErreurMetier('trop', 'Trop de codes demandés pour ce numéro. Réessayez dans une heure.', 429);
       const u = await t.un<{ role_console: string | null; bloque: boolean }>('select role_console, bloque from utilisateurs where telephone = $1', telephone);
       await t.exec(`insert into codes_connexion (telephone, application, code_hache, expire_le) values ($1, $2, $3, now() + interval '10 minutes')`,
         telephone, app, signer(this.config.SECRET, telephone + code));
@@ -55,9 +55,11 @@ export class Comptes {
         return false;
       }
       await t.exec('update codes_connexion set utilise = true where id = $1', c.id);
-      const u = (await t.un<{ id: string; role_console: string | null; bloque: boolean }>(`insert into utilisateurs (telephone) values ($1)
-        on conflict (telephone) do update set telephone = excluded.telephone returning id, role_console, bloque`, telephone))!;
-      if (u.bloque || (app === 'console' && !u.role_console)) return false;
+      type U = { id: string; role_console: string | null; bloque: boolean };
+      // La console n'ouvre jamais de compte : il faut avoir été ajouté à l'équipe.
+      const u = app === 'console' ? await t.un<U>('select id, role_console, bloque from utilisateurs where telephone = $1 and role_console is not null', telephone)
+        : await t.un<U>(`insert into utilisateurs (telephone) values ($1) on conflict (telephone) do update set telephone = excluded.telephone returning id, role_console, bloque`, telephone);
+      if (!u || u.bloque) return false;
       if (app === 'chauffeur') await t.exec('insert into chauffeurs (utilisateur_id, ville_id) values ($1, $2) on conflict do nothing', u.id, this.config.VILLE_DEFAUT);
       await t.exec(`insert into sessions (jeton_hache, utilisateur_id, application, expire_le) values ($1, $2, $3, now() + $4 * interval '1 day')`,
         empreinte(brut), u.id, app, app === 'console' ? 7 : 90);

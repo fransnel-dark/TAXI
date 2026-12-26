@@ -42,7 +42,7 @@ export class Application {
 }
 
 export async function creer(config: Config, journal: false | undefined = undefined) {
-  const app = await NestFactory.create<NestExpressApplication>(Application.avec(config), { logger: journal === false ? false : ['log', 'warn', 'error'], bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(Application.avec(config), { logger: journal === false ? false : ['warn', 'error'], bodyParser: false });
   // On ne croit l'adresse annoncée par un proxy que s'il est sur le même réseau privé (Caddy).
   app.set('trust proxy', 'loopback, linklocal, uniquelocal');
   app.disable('x-powered-by');

@@ -33,7 +33,8 @@ export class Lieux {
 
   async chercher(f: z.output<typeof formeRecherche>, villeDefaut: string) {
     const ici = f.lat !== undefined && f.lon !== undefined;
-    const colonnes = `id, nom, categorie, verifie, ${lirePoint('point', 'point')}${ici ? `, st_distance(point, ${pointSql(2)})::int as distance_m` : ''}`;
+    const colonnes = `id, nom, categorie, verifie, ${lirePoint('point', 'point')},
+      (select z.nom from zones z where z.ville_id = reperes.ville_id and z.nom <> reperes.nom and st_dwithin(z.centre, reperes.point, z.rayon_m) order by z.centre <-> reperes.point limit 1) as quartier${ici ? `, st_distance(point, ${pointSql(2)})::int as distance_m` : ''}`;
     const v: unknown[] = [f.ville ?? villeDefaut, ...(ici ? [f.lon, f.lat] : [])];
     if (!f.q) return this.bd.tous(`select ${colonnes} from reperes where ville_id = $1 order by ${ici ? `point <-> ${pointSql(2)}` : 'utilisations desc, nom'} limit 12`, ...v);
     const i = v.push(f.q);

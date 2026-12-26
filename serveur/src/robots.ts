@@ -49,10 +49,10 @@ async function robot(i: number) {
 }
 let jetonOperateur = '';
 async function parOperateur(id: string, vers: string) {
-  const p = (u: string, corps: unknown) => fetch(`${base}/api${u}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(jetonOperateur ? { authorization: `Bearer ${jetonOperateur}` } : {}) }, body: JSON.stringify(corps) }).then((r) => r.json() as any);
+  const p = (u: string, corps: unknown) => fetch(`${base}/api${u}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(jetonOperateur ? { authorization: `Bearer ${jetonOperateur}` } : {}) }, body: JSON.stringify(corps) }).then(async (r) => { const j = await r.json() as any; if (!r.ok) throw new Error(j.message); return j; });
   if (!jetonOperateur) {
-    const { code_demo } = await p('/auth/code', { telephone: '060000002', application: 'console' });
-    jetonOperateur = (await p('/auth/verifier', { telephone: '060000002', application: 'console', code: code_demo })).jeton;
+    const { code_demo } = await p('/auth/code', { telephone: '060000003', application: 'console' });
+    jetonOperateur = (await p('/auth/verifier', { telephone: '060000003', application: 'console', code: code_demo })).jeton;
   }
   await p(`/console/courses/${id}/avancer`, { vers, motif: 'Démonstration : départ donné au robot' });
 }

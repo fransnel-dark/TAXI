@@ -13,6 +13,7 @@ const schema = z.object({
   DOSSIER_WEB: z.string().default('../web'),
   VILLE_DEFAUT: z.string().default('pnr'),
   TELEPHONE_ASSISTANCE: z.string().default(''),
+  CODES_SANS_LIMITE: z.enum(['oui', 'non']).default('non'),
   LIMITE_CODES_IP: z.coerce.number().int().default(400),
   ORIGINES: z.string().default(''),
   OSRM_URL: texte,
@@ -44,7 +45,7 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env) {
     if (!whatsapp && !sms) throw new Error('En production, configurez WhatsApp ou Twilio : sans eux, personne ne peut se connecter.');
     if (!c.URL_PUBLIQUE.startsWith('https://')) throw new Error('En production, URL_PUBLIQUE doit commencer par https://');
   }
-  return { ...c, demo, whatsapp, sms, mobileMoney: demo || !!c.PAWAPAY_JETON };
+  return { ...c, demo, codesSansLimite: demo && c.CODES_SANS_LIMITE === 'oui', whatsapp, sms, mobileMoney: demo || !!c.PAWAPAY_JETON };
 }
 
 export const CONFIG = Symbol('config');

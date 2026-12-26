@@ -8,9 +8,9 @@ if (!config.demo) { console.error('Ce script ne marche qu’avec MODE=demo.'); p
 await migrer(config.DATABASE_URL);
 const c = new pg.Client({ connectionString: config.DATABASE_URL });
 await c.connect();
-if ((await c.query(`select 1 from utilisateurs where telephone not like '+2420%0000__' limit 1`)).rowCount) { console.error('Cette base contient d’autres comptes que ceux de la démonstration : je n’y touche pas.'); process.exit(1); }
+if ((await c.query(`select 1 from messages where canal in ('whatsapp', 'sms') limit 1`)).rowCount) { console.error('Cette base a déjà envoyé de vrais messages : ce n’est pas une base de démonstration, je n’y touche pas.'); process.exit(1); }
 
-export const EQUIPE = [['+242060000001', 'Responsable (démo)', 'admin'], ['+242060000002', 'Opératrice (démo)', 'operateur']];
+const EQUIPE = [['+242060000001', 'Responsable (démo)', 'admin'], ['+242060000002', 'Opératrice (démo)', 'operateur'], ['+242060000003', 'Robot (démo)', 'operateur']];
 const CHAUFFEURS: [string, string, string, string, string, number, number][] = [
   ['+242050000011', 'Chauffeur démo 1', '101 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7868, 11.8662],
   ['+242050000012', 'Chauffeur démo 2', '102 DEMO 5', 'Toyota Corolla', 'bleu et blanc', -4.7985, 11.8470],
@@ -19,7 +19,7 @@ const CHAUFFEURS: [string, string, string, string, string, number, number][] = [
   ['+242050000015', 'Chauffeur démo 5', '105 DEMO 5', 'Hyundai i10', 'bleu et blanc', -4.7672, 11.8730],
 ];
 await c.query('begin');
-for (const [t, n, r] of EQUIPE) await c.query('insert into utilisateurs (telephone, nom, role_console) values ($1, $2, $3) on conflict (telephone) do nothing', [t, n, r]);
+for (const [t, n, r] of EQUIPE) await c.query('insert into utilisateurs (telephone, nom, role_console) values ($1, $2, $3) on conflict (telephone) do update set nom = $2, role_console = $3', [t, n, r]);
 for (const [t, n, plaque, modele, couleur, lat, lon] of CHAUFFEURS) {
   const { rows } = await c.query('insert into utilisateurs (telephone, nom) values ($1, $2) on conflict (telephone) do nothing returning id', [t, n]);
   if (!rows[0]) continue;
